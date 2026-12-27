@@ -1,0 +1,2062 @@
+//@version=6
+// ============================================================================
+// Arbiter's Ledger : Confluence Signals   (INDICATOR, no orders, no Strategy Report)
+// VERSION 5.6.1 VISIBLE - the 10 pt text of 5.6.0 was too small to read. Text is back to 14 pt at the default input (input + 2) and labels are brighter. The other shrink changes stay (one-space padding, natural row height, narrower gutters, 1 px frame). // VERSION 5.6.0 SHRINK - smaller table style: text -3 pt vs 5.5.0, one-space cell padding, narrower gutters, 1 px frame, and a row-height formula that no longer inflates rows. // VERSION 5.5.0 WIDE - same rows and cells as 5.4.0, re-arranged into two side-by-side blocks (wider, about half the height). // VERSION 5.4.0 READABLE - STYLE-ONLY changes to 5.0.2: no row, cell, plot, label, alert, input or calculation was added or removed. // VERSION 5.0.2 - removes an invalid argument: bgcolor() accepts only display.none or display.all (CE10068). plotshape keeps display.pane.
+// VERSION 5.0.1 SCALED - fixes the scale of 5.0.0. The preview used CSS pixels and 5.0.0 read them as points, so everything was
+//   about 33% too big (16 px = 12 pt). Default text is now 12 pt, each table is capped at 60% of the chart height, long lines are
+//   shortened (full text stays in tooltips), the ledger shows 6 rows by default (no blank rows), and plot-shape values no longer
+//   appear in the status line.
+// VERSION 5.0.0 FINAL - the design you approved in the preview. Defaults: panel style Product UI, panel theme VS Code Dark,
+//   color preset VS Code, dashboard mode Detailed, monospace font everywhere, text 16 pt, row spacing Roomy (level 8 of 12).
+//   Row spacing is a minimum row height. Pine takes it as a percent of the chart's height, so it is converted from an assumed
+//   chart height (input) and AUTO-FITTED so the whole table never exceeds a set share of the chart. Text size is never reduced.
+// VERSION 4.3.0 VS CODE THEME - new default colors and panel themes modeled on VS Code: "VS Code Dark" (editor #1E1E1E,
+//   sidebar #252526, text #CCCCCC, secondary text #9D9D9D, accent blue) and "VS Code Light"; a VS Code color preset (green / red /
+//   amber / blue); section labels in UPPERCASE like VS Code side-bar headers; the footer is drawn as a blue STATUS BAR;
+//   optional monospace-everywhere "code editor" font. Layout is unchanged from 4.2.0.
+// VERSION 4.2.0 PRODUCT UI - new default panel style "Product UI": calm SaaS-product look. KPI tiles (State / Bias / Strength
+//   with a progress bar), a section label per group (Plan, Targets), a real multi-column targets table (Target, Price, Dist, R, Bars,
+//   Conf A, Conf B), tinted status badges (tinted fill + colored text, never loud solid blocks), neutral surfaces with color reserved
+//   for status, weight-based hierarchy, gutters and spacer rows for breathing room. The Dashboard / Card / Minimal styles remain.
+// VERSION 4.1.0 DASHBOARD STYLE - restyle from the screenshot and table-design guidance: every panel color is now SOLID
+//   (zebra rows were 94% transparent, so candles showed through), header rows get their own solid background,
+//   heading rows use the same type size as their data so monospace columns line up, values are neutral text with color on
+//   labels and warning CHIPS (not colored text on grey), shorter ledger columns, and a market / feed note that no longer
+//   claims "feed 740 min behind" when there are simply no recent bars. Default text size 12 pt.
+// VERSION 4.0.1 - drawDash split into eight small functions (Pine caps one function at 254 outer values, CE10116); same output as 4.0.0.
+// VERSION 4.0.0 DASHBOARD - new panel style "Dashboard" (default):
+//   Table 1 Summary (header, state, bias, regime, entry zone, stop / invalidation, risk, T1-T3 with distance, R,
+//   source, estimated bars, Confidence A and B, R:R, size illustration, context, footer).
+//   Table 2 Evidence ledger (top-N signals ranked by points, 3 counter-signals, tooltips with the rule).
+//   Table 3 Scoreboard (category chips, optional multi-timeframe strip, flip level, trigger needed).
+//   All scoring, signals, virtual tracker, plan zone and projection are unchanged. Card and Minimal panels remain.
+//   Confidence A = relative score (NOT a probability). Confidence B = hits/n of similar past VIRTUAL trades.
+// VERSION 3.5.0 TABLE STYLE - Card table rebuilt: 2 columns, no merged body cells, numbers aligned with a monospace
+//   string (padL) so columns line up regardless of cell widths, status shown as a colored chip with readable text,
+//   column heading row, strength bar in the state color, "far" instead of "off-chart".
+// VERSION 3.4.1 - the Card table is the DEFAULT panel again (3.4.0 had made Minimal the default). Minimal stays as an option.
+// VERSION 3.4.0 MINIMAL - "HYPOTHETICAL" watermark removed. Panel style input: Minimal (default, 3 short lines,
+//   no grid) or Card (the 4-column table). Option to hide the plan zone and projection while nothing is qualified.
+// VERSION 3.3.0 STYLE2 - fixes from the screenshot review: panel no longer sits under the TradingView logo
+//   (transparent clearance row at the bottom), borderless zebra table, state-colored strength bar, larger default
+//   text (13 pt), prices keep tick decimals (334.00), the "hypothetical" tag is now a centered watermark in the
+//   zone, and plot values no longer appear in the status line.
+// VERSION 3.2.0 STYLE - restyle from TradingView's own design language. Panel is a real 4-column data table
+//   (Level | Price | R | vs entry) with right-aligned monospace numbers, point-size type scale (10/11/13 pt),
+//   TradingView palette (teal #089981, red #F23645, blue #2962FF, orange #FF9800, gray #787B86), TradingView
+//   dark / light / match-chart panel themes, bottom-left default position, compact density by default.
+// VERSION 3.1.0 REVIEW - implements the design review: one state vocabulary (NO TRADE / WATCH / SETUP / ACTIVE),
+//   zones and projection fade while not qualified, hit-rate shown as raw counts below the minimum sample,
+//   solid high-contrast level labels with price | R | % distance, ghost candles with wicks and a visible cone,
+//   session-closed note, cost-adjusted R, presets, hidden status-line values (display=display.none on inputs),
+//   far levels hidden, price-axis tags removed from level plots, closing labels on virtual trades, new alerts.
+// VERSION 3.0.0 DESIGN - visual redesign only. Signal logic, virtual tracker and last-N-bars processing
+//   are unchanged from 2.1.0. New: TradingView-native color preset, sectioned dark/light/match-chart panel
+//   with a strength bar and a decision badge, fainter zones, quieter projection, tiny markers, optional
+//   regime tint, compact panel mode, panel position default top right (away from the candles).
+// VERSION 2.1.0 LAST-BARS - signals-only build derived from the Lean B strategy logic.
+//   2.1.0: every per-bar indicator / time / request call now runs ONLY on the last N bars (default 1000).
+//   TradingView still runs the script once per loaded bar (5,000 on lower plans) and Pine cannot stop that,
+//   but on the older bars the script now does no indicator work at all. Values before the window are blank.
+//
+// WHY AN INDICATOR: a strategy also runs TradingView's order simulator on every bar and re-runs the
+// script after every fill. That is the heaviest part and is not needed for live signals.
+//
+// WHAT IT DOES: the same layered confluence score, strategy-module families, regime logic, entry /
+// stop / T1-T3 plan zone, tables and 20-bar projection as before.
+//
+// VIRTUAL TRADE TRACKER (replaces the broker simulation): when a signal fires, the script assumes an
+// entry at the NEXT bar's open, then follows stop / T1 / T2 / T3 bar by bar. If a bar touches the stop
+// AND a target, the STOP is counted first (conservative). The tracker produces the historical
+// hit-rate shown in the table: how often T1 / T2 / T3 were reached before the stop, with n.
+// It is a counter, not a profit-and-loss simulation: no costs, slippage or sizing.
+//
+// LIMITATIONS: static review only, NOT compiled by the author. Hit-rates are in-sample for this chart.
+// Signals are evaluated on CONFIRMED bars; the projection and ZigZag-style swings repaint by nature.
+// ============================================================================
+indicator("Arbiter's Ledger : Confluence Signals", shorttitle="Arbiter's Ledger", overlay=true, max_boxes_count=100, max_lines_count=200, max_labels_count=300, max_polylines_count=10)
+
+// -- INPUTS: TREND --
+g_trend = "Trend"
+emaFastLen = input.int(20, "EMA Fast", minval=2, maxval=200, group=g_trend, display=display.none)
+emaSlowLen = input.int(50, "EMA Slow", minval=5, maxval=400, group=g_trend, display=display.none)
+ema200Len  = input.int(200, "EMA Long", minval=50, maxval=500, group=g_trend, display=display.none)
+useHTF     = input.bool(true, "HTF EMA filter", tooltip="Uses the previous COMPLETED higher-timeframe bar (non-repainting). Ignored automatically if the HTF is lower than the chart timeframe.", group=g_trend)
+htfMin     = input.string("60", "HTF (minutes)", options=["15", "30", "60", "240"], group=g_trend, display=display.none)
+regLen     = input.int(20, "Regression length (trend line and R2)", minval=20, maxval=300, tooltip="Shorter = line hugs price. Longer = smoother macro line.", group=g_trend, display=display.none)
+useR2Gate  = input.bool(false, "Require trend quality (R2) for the trend vote", tooltip="Optional stricter filter. OFF by default.", group=g_trend)
+r2Thresh   = input.float(0.20, "Min R2 for valid trend", minval=0.05, maxval=0.95, step=0.05, group=g_trend, display=display.none)
+
+// -- INPUTS: MOMENTUM --
+g_mom = "Momentum"
+rsiLen    = input.int(14, "RSI length", minval=2, maxval=100, group=g_mom, display=display.none)
+rsiBull   = input.int(55, "RSI bull zone >=", minval=50, maxval=80, group=g_mom, display=display.none)
+rsiBear   = input.int(45, "RSI bear zone <=", minval=20, maxval=50, group=g_mom, display=display.none)
+macdF     = input.int(12, "MACD fast", minval=2, maxval=100, group=g_mom, display=display.none)
+macdS     = input.int(26, "MACD slow", minval=5, maxval=200, group=g_mom, display=display.none)
+macdSig   = input.int(9, "MACD signal", minval=2, maxval=50, group=g_mom, display=display.none)
+adxLen    = input.int(14, "ADX/DI length", minval=5, maxval=50, group=g_mom, display=display.none)
+adxGate   = input.int(20, "Trend regime if ADX >=", minval=5, maxval=50, group=g_mom, display=display.none)
+rocLen    = input.int(10, "ROC length", minval=2, maxval=100, group=g_mom, display=display.none)
+rocThresh = input.float(0.5, "ROC threshold (%)", minval=0.01, maxval=10.0, step=0.05, group=g_mom, display=display.none)
+
+// -- INPUTS: VOLATILITY --
+g_vol = "Volatility"
+atrLen = input.int(14, "ATR length", minval=2, maxval=100, group=g_vol, display=display.none)
+bbLen  = input.int(20, "BB length", minval=5, maxval=100, group=g_vol, display=display.none)
+bbDev  = input.float(2.0, "BB stdev", minval=0.5, maxval=5.0, step=0.1, group=g_vol, display=display.none)
+kcLen  = input.int(20, "KC length", minval=5, maxval=100, group=g_vol, display=display.none)
+kcMult = input.float(1.5, "KC multiplier", minval=0.5, maxval=5.0, step=0.1, group=g_vol, display=display.none)
+
+// -- INPUTS: VOLUME --
+g_volu = "Volume"
+rvolLen       = input.int(20, "RVOL period", minval=5, maxval=100, group=g_volu, display=display.none)
+rvolMin       = input.float(1.3, "RVOL gate >=", minval=1.0, maxval=5.0, step=0.1, group=g_volu, display=display.none)
+spikeK        = input.float(2.0, "Volume spike x SMA", minval=1.2, maxval=6.0, step=0.1, group=g_volu, display=display.none)
+showVWAP      = input.bool(true, "Show session VWAP (when overlay is not minimal)", group=g_volu)
+useAVWAP      = input.bool(true, "Show anchored VWAP (when overlay is not minimal)", group=g_volu)
+vwapDevThresh = input.float(1.0, "VWAP deviation x stdev", minval=0.2, maxval=4.0, step=0.1, group=g_volu, display=display.none)
+
+// -- INPUTS: STRUCTURE & PATTERNS --
+g_struct = "Structure & Patterns"
+swLen               = input.int(10, "Swing pivot length", minval=2, maxval=50, group=g_struct, display=display.none)
+fvgMinATR           = input.float(0.3, "FVG min size x ATR", minval=0.05, maxval=3.0, step=0.05, group=g_struct, display=display.none)
+useEngulf           = input.bool(true, "Engulfing", group=g_struct)
+usePin              = input.bool(true, "Pin bar", group=g_struct)
+useStars            = input.bool(true, "Morning / evening star", group=g_struct)
+useExpandedPatterns = input.bool(true, "Expanded pattern library", tooltip="Marubozu, Harami, Tweezer, Three Soldiers/Crows, Three Inside/Outside, Piercing/Dark Cloud, Hammer/Hanging Man family, Three Methods. Textbook OHLC definitions. All feed the same single Pattern vote; none adds weight.", group=g_struct)
+
+// -- INPUTS: BREAKOUT HIGHLIGHTER (visual only) --
+g_break = "Breakout Highlighter"
+showBreakouts      = input.bool(false, "Show breakout highlights", tooltip="Independent overlay. Marks the first bar of a breakout. Places no trades.", group=g_break)
+breakoutMethod     = input.string("Donchian + ORB", "Breakout method", options=["Donchian Only", "ORB Only", "Donchian + ORB"], group=g_break, display=display.none)
+donBreakLen        = input.int(20, "Donchian channel length", minval=5, maxval=200, group=g_break, display=display.none)
+showBreakoutText  = input.bool(false, "Detailed breakout labels", tooltip="OFF = arrows only (clean chart). ON = small labels with the breakout reason.", group=g_break)
+requireRvolOnBreak = input.bool(true, "Require RVOL confirmation", tooltip="Skipped automatically on symbols that have no volume data.", group=g_break)
+
+// -- INPUTS: V/U SHAPE CLASSIFIER (descriptive) --
+g_shape = "V/U Pattern Classifier"
+showShapePatterns = input.bool(false, "Show V/U labels (tiny)", tooltip="Labels appear 'Pivot half-window' bars AFTER the pivot, because a pivot can only be confirmed with bars on both sides. The label is placed back on the pivot bar. This describes the past; it does not predict.", group=g_shape)
+shapeLen          = input.int(8, "Pivot half-window (bars each side)", minval=3, maxval=30, group=g_shape, display=display.none)
+shapeNearAtr      = input.float(0.6, "Rounded-base proximity band (x ATR)", minval=0.1, maxval=3.0, step=0.1, group=g_shape, display=display.none)
+shapeMinDepthAtr  = input.float(1.0, "Minimum reversal depth (x ATR)", minval=0.2, maxval=10.0, step=0.1, group=g_shape, display=display.none)
+
+// -- INPUTS: QUANT FACTORS --
+g_quant = "Quant Factors"
+zLen        = input.int(20, "Z-score lookback", minval=5, maxval=200, group=g_quant, display=display.none)
+zThresh     = input.float(2.0, "Z-score extreme (sigma)", minval=0.5, maxval=5.0, step=0.1, group=g_quant, display=display.none)
+useMRVote   = input.bool(true, "Mean-reversion vote (ranging regime only)", group=g_quant)
+
+// -- INPUTS: FUTURE PROJECTION --
+g_proj = "Future Projection"
+showProj  = input.bool(true, "Show future trend projection", tooltip="Extends the CURRENT regression slope forward from the last close. It is an extrapolation of what the trend is doing now, NOT a forecast, and it redraws on every new bar.", group=g_proj)
+projBars  = input.int(20, "Bars to project", minval=1, maxval=20, group=g_proj, active=showProj, display=display.none)
+projLen   = input.int(30, "Regression length for slope", minval=10, maxval=300, tooltip="Longer = flatter, steadier slope. Shorter = steeper, noisier.", group=g_proj, active=showProj, display=display.none)
+projBand  = input.float(0.5, "Band width (x ATR x sqrt(bars ahead))", minval=0.1, maxval=3.0, step=0.1, tooltip="Dashed band that widens with distance. ATR-scaled so it stays visible on 1m charts. It is NOT a probability interval.", group=g_proj, active=showProj, display=display.none)
+showGhost = input.bool(true, "Show ghost bars (projected bodies)", group=g_proj, active=showProj)
+showPlan  = input.bool(true, "Show trade-plan zone (entry / stop / T1-T3) forward", tooltip="Draws the entry, stop and three targets as a green (reward) and red (risk) zone extending forward. LIVE when you are in a trade; otherwise a ~PREVIEW from the current bias. It is the plan, not a forecast.", group=g_proj)
+
+// -- INPUTS: SESSION / ORB --
+g_orb = "Session / ORB"
+useSessionFilter = input.bool(false, "Restrict to session window", tooltip="OFF (default) works on any symbol; ORB and anchored VWAP then anchor on the first bar of each calendar day (exchange time). Turn ON to trade only inside the session string below.", group=g_orb)
+sess             = input.session("0915-1530", "Trading session", group=g_orb, display=display.none)
+avoidFirst       = input.int(15, "Avoid first X min", minval=0, maxval=120, group=g_orb, display=display.none)
+avoidLast        = input.int(15, "Avoid last Y min", minval=0, maxval=120, group=g_orb, display=display.none)
+orbMin           = input.int(30, "ORB window (min)", minval=5, maxval=240, group=g_orb, display=display.none)
+eodFlat          = input.bool(true, "Close the virtual trade at end of session / day", tooltip="Session filter ON: closes on the last in-session bar. Filter OFF: uses the symbol's own session end.", group=g_orb)
+useORBVote       = input.bool(true, "Count ORB breakout as a vote", group=g_orb)
+useTod           = input.bool(false, "Only enter inside time-of-day windows", tooltip="Exchange time. Windows do not close open trades.", group=g_orb)
+todWin1          = input.session("0930-1130", "Window 1", group=g_orb, display=display.none)
+todWin2          = input.session("1330-1500", "Window 2", group=g_orb, display=display.none)
+
+// -- INPUTS: STRATEGY MODULES (lean set) --
+g_mod = "Strategy Modules"
+scoreMode = input.string("Backbone + strategy modules", "Scoring mode", options=["Backbone only", "Backbone + strategy modules"], tooltip="Backbone only = the original 10 layers. With modules, Pullback / Intraday / Price-action layers join the score and the mean-reversion layer also uses RSI(2), Bollinger and VWAP reversion.", group=g_mod, display=display.none)
+famMin = input.float(0.34, "Family agreement needed", minval=0.1, maxval=1.0, step=0.05, tooltip="A family votes only if (bullish minus bearish modules) / enabled modules reaches this value.", group=g_mod, display=display.none)
+holdBars = input.int(3, "Event hold (bars)", minval=1, maxval=20, tooltip="How long a one-bar event (sweep, CHoCH) keeps voting.", group=g_mod, display=display.none)
+useZfade  = input.bool(true, "Reversion: z-score fade", group=g_mod)
+useRSI2   = input.bool(true, "Reversion: RSI(2) extremes", group=g_mod)
+rsi2Low   = input.int(10, "RSI(2) oversold", minval=1, maxval=30, group=g_mod, display=display.none)
+rsi2High  = input.int(90, "RSI(2) overbought", minval=70, maxval=99, group=g_mod, display=display.none)
+useBBrev  = input.bool(true, "Reversion: Bollinger band", group=g_mod)
+useVWrev  = input.bool(true, "Reversion: VWAP distance", group=g_mod)
+vwRevK    = input.float(1.5, "VWAP reversion distance (x stdev)", minval=0.5, maxval=5.0, step=0.1, group=g_mod, display=display.none)
+useDip    = input.bool(true, "Pullback: buy / sell the dip in a trend", group=g_mod)
+dipRsi    = input.int(40, "Dip RSI threshold (mirrored for shorts)", minval=20, maxval=50, group=g_mod, display=display.none)
+useFibPB  = input.bool(true, "Pullback: Fibonacci zone", group=g_mod)
+fibLo     = input.float(0.382, "Fib zone start", minval=0.2, maxval=0.7, step=0.001, group=g_mod, display=display.none)
+fibHi     = input.float(0.618, "Fib zone end", minval=0.3, maxval=0.9, step=0.001, group=g_mod, display=display.none)
+useSRF    = input.bool(true, "Pullback: S/R flip retest", group=g_mod)
+flipAge   = input.int(15, "S/R flip: max bars since the break", minval=3, maxval=100, group=g_mod, display=display.none)
+useGap    = input.bool(true, "Intraday: gap (go or fade)", group=g_mod)
+gapMode   = input.string("Go", "Gap mode", options=["Go", "Fade"], group=g_mod, display=display.none)
+gapMinATR = input.float(0.5, "Minimum gap (x ATR)", minval=0.1, maxval=5.0, step=0.1, group=g_mod, display=display.none)
+useVWT    = input.bool(true, "Intraday: VWAP trend (price + slope)", group=g_mod)
+vwSlope   = input.int(5, "VWAP slope lookback (bars)", minval=1, maxval=50, group=g_mod, display=display.none)
+useSweep  = input.bool(true, "Price action: liquidity sweep of the last pivot", group=g_mod)
+useCHoCH  = input.bool(true, "Price action: CHoCH", group=g_mod)
+
+// -- INPUTS: PRESETS & COSTS --
+g_pre = "Presets & Costs"
+preset   = input.string("Balanced", "Preset", options=["Conservative", "Balanced", "Aggressive", "Custom"], tooltip="Conservative / Balanced / Aggressive set the minimum strength, layers, cooldown, signal cap, stop distance and target multiples together. Custom uses the individual inputs in the Confluence, Risk and Tracker groups. Balanced equals the original defaults.", group=g_pre, display=display.none)
+watchPct = input.int(75, "WATCH starts at this % of the required strength", minval=40, maxval=99, tooltip="Between NO TRADE and SETUP: the bias is building but the setup is not yet qualified.", group=g_pre, display=display.none)
+costPct  = input.float(0.10, "Estimated round-trip cost (% of price)", minval=0.0, maxval=2.0, step=0.01, tooltip="Brokerage + taxes + slippage as a share of price. An ESTIMATE for the cost-adjusted R shown in the panel, not your actual cost.", group=g_pre, display=display.none)
+maxCostR = input.float(0.25, "Warn when cost exceeds this many R", minval=0.05, maxval=2.0, step=0.05, tooltip="If one round trip costs more than this share of 1R, the cost row turns orange.", group=g_pre, display=display.none)
+
+// -- INPUTS: CONFLUENCE --
+g_conf = "Confluence"
+minLayersIn    = input.int(5, "Minimum agreeing layers", minval=3, maxval=13, tooltip="Layers that must agree (up to 10 in Backbone only mode, up to 13 with modules; fewer in any one regime).", group=g_conf, display=display.none)
+minScoreIn     = input.int(60, "Minimum score %", minval=50, maxval=95, tooltip="Weighted share of the REACHABLE layer weight that agrees with the trade direction. It is a heuristic agreement score, not a probability of winning.", group=g_conf, display=display.none)
+cooldownBarsIn = input.int(5, "Cooldown bars after exit", minval=0, maxval=100, group=g_conf, display=display.none)
+
+g_w = "Layer Weights (0 disables a layer)"
+wT    = input.int(2, "Trend (EMA stack)", minval=0, maxval=5, group=g_w, display=display.none)
+wM    = input.int(2, "Momentum (RSI + MACD, ADX gated)", minval=0, maxval=5, group=g_w, display=display.none)
+wR    = input.int(1, "Rate of change", minval=0, maxval=5, group=g_w, display=display.none)
+wV_   = input.int(1, "Volume spike", minval=0, maxval=5, group=g_w, display=display.none)
+wS    = input.int(1, "Structure (BOS / FVG)", minval=0, maxval=5, group=g_w, display=display.none)
+wSq   = input.int(1, "Squeeze release", minval=0, maxval=5, group=g_w, display=display.none)
+wVW   = input.int(1, "VWAP deviation", minval=0, maxval=5, group=g_w, display=display.none)
+wP    = input.int(1, "Candlestick patterns", minval=0, maxval=5, group=g_w, display=display.none)
+wZ    = input.int(1, "Mean reversion (ranging only)", minval=0, maxval=5, group=g_w, display=display.none)
+wORB  = input.int(1, "Opening range breakout", minval=0, maxval=5, group=g_w, display=display.none)
+wPB   = input.int(1, "Module family: Pullback", minval=0, maxval=5, group=g_w, display=display.none)
+wID   = input.int(1, "Module family: Intraday", minval=0, maxval=5, group=g_w, display=display.none)
+wPA   = input.int(1, "Module family: Price action", minval=0, maxval=5, group=g_w, display=display.none)
+
+// -- INPUTS: RISK / TARGETS --
+g_risk = "Risk / Targets"
+stopMethod = input.string("Dynamic ATR", "Stop method", options=["Dynamic ATR", "Static ATR", "Swing Levels", "Volatility Adaptive"], group=g_risk, display=display.none)
+atrMultIn    = input.float(2.0, "ATR stop x", minval=0.5, maxval=6.0, step=0.1, group=g_risk, display=display.none)
+staticATR  = input.float(2.0, "Static ATR x", minval=0.5, maxval=6.0, step=0.1, group=g_risk, display=display.none)
+t1RIn        = input.float(1.0, "Target 1 (R)", minval=0.25, maxval=5.0, step=0.25, group=g_risk, display=display.none)
+t2RIn        = input.float(2.0, "Target 2 (R)", minval=0.5, maxval=8.0, step=0.25, group=g_risk, display=display.none)
+t3RIn        = input.float(3.5, "Target 3 (R)", minval=1.0, maxval=12.0, step=0.25, group=g_risk, display=display.none)
+// -- INPUTS: SIGNALS / VIRTUAL TRACKER --
+g_trk = "Signals / Virtual Tracker"
+maxSignalsDayIn = input.int(5, "Max signals per day", minval=1, maxval=50, group=g_trk, display=display.none)
+maxHold       = input.int(60, "Virtual trade timeout (bars)", minval=5, maxval=500, tooltip="A virtual trade that has not hit the stop or T3 after this many bars is closed as a timeout and counted in neither the stop nor the target hit-rates.", group=g_trk, display=display.none)
+minSample     = input.int(30, "Minimum virtual trades for a trustworthy hit-rate", minval=5, maxval=500, tooltip="Below this the table says LOW SAMPLE.", group=g_trk, display=display.none)
+pauseSignals  = input.bool(false, "Pause new signals", tooltip="Blocks NEW signals. A virtual trade already open keeps being tracked.", group=g_trk)
+
+// -- INPUTS: BARS TO PROCESS --
+g_run = "Bars to Process (cuts calculation time)"
+runBars = input.int(1000, "Process only the last N bars", minval=500, maxval=5000, tooltip="Indicator work runs only on the most recent N bars. The first part of the window is used to warm up the long moving average (2 x EMA Long bars), so signals start after that. Raise this if your plan's time limit allows; lower it if the 'calculation takes too long' banner appears.", group=g_run, display=display.none)
+
+// -- INPUTS: DISPLAY / DESIGN --
+g_ui = "Display"
+showSignals      = input.bool(true, "Show trade signals panel", group=g_ui)
+tablePos         = input.string("Bottom left", "Panel position", options=["Bottom left", "Bottom right", "Top left", "Top right"], tooltip="Bottom left by default. You can also use the script menu (More > Move tables to bottom) to dock it in the bottom panel.", display=display.none)
+panelStyle       = input.string("Product UI", "Panel style", options=["Product UI", "Dashboard", "Card (table)", "Minimal"], tooltip="Product UI = calm SaaS-style tables (KPI tiles, sections, badges). Dashboard = the earlier three-table layout. Product UI and Dashboard both show three tables (summary, evidence ledger, scoreboard). Card = the 4-column table with Entry, Stop, T1, T2, T3. Minimal = three short lines (state, strength and layers, status) with no grid. Card = the 4-column level table. Levels are always on the chart as labels, so Minimal does not repeat them; hover the top chip to read them.", display=display.none, group=g_ui)
+previewZone      = input.bool(true, "Draw the plan zone and projection while nothing is qualified", tooltip="OFF = the zone, level labels and projection appear only for a SETUP or an ACTIVE virtual trade.", group=g_ui)
+panelDensity     = input.string("Compact", "Card density (Card style only)", options=["Compact", "Standard"], tooltip="Compact = state, strength, layers, level table and status. Standard adds cost, why, modules, hit-rate and a legend.", display=display.none, group=g_ui)
+designPreset     = input.string("VS Code (green / red)", "Color preset", options=["VS Code (green / red)", "TradingView (teal / red)", "Neon Classic (green / red)", "Colorblind-safe (blue / orange)", "Monochrome"], tooltip="TradingView matches the default candle colors. Colorblind-safe avoids relying on red vs green. Monochrome relies on shapes and brightness only.", group=g_ui, display=display.none)
+tableStyle       = input.string("VS Code Dark", "Panel theme", options=["VS Code Dark", "VS Code Light", "Match chart", "TradingView dark", "TradingView light"], tooltip="VS Code Dark = editor #1E1E1E and sidebar #252526 with #CCCCCC text. VS Code Light = white editor and #F3F3F3 sidebar. Match chart follows your chart colors.", display=display.none, group=g_ui)
+panelScale      = input.string("Large (13 pt)", "Panel text size", options=["Normal (12 pt)", "Large (13 pt)", "Extra large (15 pt)"], tooltip="Base size of the type scale: labels and values use the base size, the header +1 pt, column headings and the legend -2 pt.", display=display.none, group=g_ui)
+logoClear        = input.float(4.0, "Bottom clearance for the TradingView logo (% of chart height)", minval=0.0, maxval=12.0, step=0.5, tooltip="Adds a transparent row under a bottom-positioned panel so the TradingView logo does not cover the last row. Ignored for top positions.", display=display.none, group=g_ui)
+maxLevelATR      = input.float(8.0, "Hide levels farther than N x ATR from price", minval=2.0, maxval=30.0, step=0.5, tooltip="Far levels stretch the price scale and squash the candles. Lines and labels beyond this distance are not drawn.", group=g_ui, display=display.none)
+hideProjOffSession = input.bool(false, "Hide hypothetical projection when the session has closed", tooltip="After the close the projection starts next session and does not model the overnight gap. Off = keep it but label it.", group=g_ui)
+zoneOpacity      = input.int(88, "Plan zone transparency", minval=70, maxval=96, tooltip="Higher = fainter reward / risk zones. Zones fade further while the setup is not qualified.", active=showPlan, group=g_ui, display=display.none)
+showRegimeTint   = input.bool(false, "Tint background by regime", tooltip="Faint blue in a trending regime, faint gray in a ranging one. The only background tint used.", group=g_ui)
+minimalOverlay   = input.bool(true, "Minimal overlay (hide EMA/VWAP lines)", group=g_ui)
+showAnalysisLine = input.bool(false, "Show trend line (linreg)", group=g_ui)
+showLevels       = input.bool(false, "Draw past virtual-trade stop / target lines and end labels", tooltip="OFF (default) hides the old unlabeled level lines left behind by earlier virtual trades. The current plan zone and its labels are controlled separately.", group=g_ui)
+showSignalLabels = input.bool(false, "Show L/S score labels", tooltip="OFF = small triangles only (cleaner).", group=g_ui)
+
+sigPos      = tablePos == "Bottom right" ? position.bottom_right : tablePos == "Top left" ? position.top_left : tablePos == "Bottom left" ? position.bottom_left : position.top_right
+
+// -- INPUTS: DASHBOARD (used when Panel style = Dashboard; "Show trade signals panel" is the master toggle) --
+g_db = "Dashboard"
+dbMode      = input.string("Detailed", "Dashboard mode", options=["Compact", "Standard", "Detailed"], tooltip="Compact = header, state, bias, stop, targets, footer (narrow, for mobile). Standard adds regime, entry, risk and R:R. Detailed adds position size and market context.", display=display.none, group=g_db)
+pos1In      = input.string("Bottom left", "Table 1 (summary) position", options=["Bottom left", "Bottom right", "Top left", "Top right"], display=display.none, group=g_db)
+showLedger  = input.bool(true, "Table 2: evidence ledger (hidden in Compact)", group=g_db)
+pos2In      = input.string("Bottom right", "Table 2 (ledger) position", options=["Bottom left", "Bottom right", "Top left", "Top right"], display=display.none, group=g_db)
+ledgerN     = input.int(6, "Ledger rows (top N)", minval=3, maxval=15, display=display.none, group=g_db)
+showScore   = input.bool(false, "Table 3: scoreboard", group=g_db)
+pos3In      = input.string("Top right", "Table 3 (scoreboard) position", options=["Bottom left", "Bottom right", "Top left", "Top right"], display=display.none, group=g_db)
+showMTF     = input.bool(false, "Multi-timeframe strip in Table 3 (3 extra data requests)", tooltip="Adds the 5m, 15m and 1D bias from the previous COMPLETED bar of each timeframe (lookahead off). Off by default because it adds data requests and run time.", group=g_db)
+monoAll     = input.bool(true, "Monospace font for all dashboard text (code-editor look)", tooltip="Off = labels in the default font, numbers in monospace (the VS Code UI look). On = everything monospace, like the VS Code editor.", group=g_db)
+dbSizePt    = input.int(12, "Dashboard text size (pt)", minval=8, maxval=24, tooltip="Base size in points. 12 pt is about 16 px, the size you approved in the preview. State, bias and header are 2 pt larger; fine print is 2 pt smaller but never below 10 pt.", display=display.none, group=g_db)
+rowSpace    = input.int(8, "Row spacing (0 tight - 12 very roomy)", minval=0, maxval=12, tooltip="Extra height around each row. 0 = text height only, 8 = Roomy (the approved setting). Pine has no line-height setting, so this is a minimum row height.", display=display.none, group=g_db)
+chartPxRef  = input.float(800.0, "Chart height used to convert spacing (px)", minval=300.0, maxval=2000.0, step=50.0, tooltip="Pine sets row height as a percent of the chart height. Spacing is converted from this assumed height. Set it near your real chart height (the candle area including the time axis).", display=display.none, group=g_db)
+maxDashPct  = input.float(60.0, "Max table height (% of chart)", minval=30.0, maxval=100.0, step=5.0, tooltip="If the rows would make a table taller than this share of the chart, the row spacing is reduced to fit. The text size is not reduced. Use Compact or Standard mode for a shorter table.", display=display.none, group=g_db)
+accountSize = input.float(100000.0, "Account size (illustration only)", minval=1000.0, step=1000.0, display=display.none, group=g_db)
+acctRiskPct = input.float(1.0, "Risk per trade % (illustration only)", minval=0.1, maxval=5.0, step=0.1, display=display.none, group=g_db)
+zoneHalf    = input.float(0.10, "Entry zone half-width (x ATR)", minval=0.0, maxval=1.0, step=0.05, display=display.none, group=g_db)
+minTicks    = input.int(10, "Warn when 1R is smaller than N ticks", minval=1, maxval=500, display=display.none, group=g_db)
+lambdaA     = input.float(0.10, "Confidence A: decay per ATR of distance", minval=0.0, maxval=1.0, step=0.01, tooltip="A = strength x exp(-lambda x distance in ATR) x regime factor. Farther targets get a lower score.", display=display.none, group=g_db)
+regAligned  = input.float(1.00, "Confidence A: regime factor, bias agrees with trend", minval=0.1, maxval=1.0, step=0.05, display=display.none, group=g_db)
+regRange    = input.float(0.90, "Confidence A: regime factor, ranging market", minval=0.1, maxval=1.0, step=0.05, display=display.none, group=g_db)
+regCounter  = input.float(0.75, "Confidence A: regime factor, counter-trend", minval=0.1, maxval=1.0, step=0.05, display=display.none, group=g_db)
+simBand     = input.int(15, "Confidence B: similar-setup strength band (+/- points)", minval=5, maxval=50, display=display.none, group=g_db)
+
+// -- INPUT SANITY GUARDS --
+if not timeframe.isintraday
+    runtime.error("Intraday timeframes only (ORB, VWAP and session logic). Switch to a minutes or hours chart.")
+if emaFastLen >= emaSlowLen or emaSlowLen >= ema200Len
+    runtime.error("EMA lengths must satisfy Fast < Slow < Long.")
+if macdF >= macdS
+    runtime.error("MACD fast length must be smaller than MACD slow length.")
+
+if runBars < ema200Len * 2 + 100
+    runtime.error("Bars to process must be at least 2 x EMA Long + 100. Raise 'Process only the last N bars' or lower the EMA Long length.")
+
+// -- PRESETS (Custom uses the individual inputs) --
+minScore      = preset == "Conservative" ? 70 : preset == "Aggressive" ? 50 : preset == "Balanced" ? 60 : minScoreIn
+minLayers     = preset == "Conservative" ? 6 : preset == "Aggressive" ? 4 : preset == "Balanced" ? 5 : minLayersIn
+cooldownBars  = preset == "Conservative" ? 10 : preset == "Aggressive" ? 3 : preset == "Balanced" ? 5 : cooldownBarsIn
+maxSignalsDay = preset == "Conservative" ? 3 : preset == "Aggressive" ? 8 : preset == "Balanced" ? 5 : maxSignalsDayIn
+atrMult       = preset == "Conservative" ? 2.5 : preset == "Aggressive" ? 1.5 : preset == "Balanced" ? 2.0 : atrMultIn
+t1R           = preset == "Conservative" ? 1.0 : preset == "Aggressive" ? 1.0 : preset == "Balanced" ? 1.0 : t1RIn
+t2R           = preset == "Conservative" ? 2.0 : preset == "Aggressive" ? 2.0 : preset == "Balanced" ? 2.0 : t2RIn
+t3R           = preset == "Conservative" ? 3.0 : preset == "Aggressive" ? 3.0 : preset == "Balanced" ? 3.5 : t3RIn
+
+// -- BARS TO PROCESS --
+runStart = last_bar_index - runBars
+inRun = bar_index >= runStart
+warmBars = ema200Len * 2
+
+// -- THEME (palette presets + panel colors) --
+cBull   = designPreset == "VS Code (green / red)" ? color.rgb(0, 200, 83) : designPreset == "Neon Classic (green / red)" ? color.rgb(0, 255, 120) : designPreset == "Colorblind-safe (blue / orange)" ? color.rgb(86, 180, 233) : designPreset == "Monochrome" ? color.rgb(225, 225, 230) : color.rgb(8, 153, 129)
+cBear   = designPreset == "VS Code (green / red)" ? color.rgb(255, 23, 68) : designPreset == "Neon Classic (green / red)" ? color.rgb(255, 60, 80) : designPreset == "Colorblind-safe (blue / orange)" ? color.rgb(230, 159, 0) : designPreset == "Monochrome" ? color.rgb(120, 123, 134) : color.rgb(242, 54, 69)
+cAccent = designPreset == "VS Code (green / red)" ? color.rgb(41, 128, 255) : designPreset == "Neon Classic (green / red)" ? color.rgb(0, 170, 255) : designPreset == "Colorblind-safe (blue / orange)" ? color.rgb(0, 114, 178) : designPreset == "Monochrome" ? color.rgb(170, 170, 180) : color.rgb(41, 98, 255)
+cWarn   = designPreset == "VS Code (green / red)" ? color.rgb(255, 179, 0) : designPreset == "Colorblind-safe (blue / orange)" ? color.rgb(213, 94, 0) : designPreset == "Monochrome" ? color.rgb(200, 200, 205) : color.rgb(255, 152, 0)
+cGray   = designPreset == "VS Code (green / red)" ? color.rgb(133, 133, 133) : color.rgb(120, 123, 134)
+panelDark  = tableStyle == "TradingView dark"
+panelLight = tableStyle == "TradingView light"
+vscDark    = tableStyle == "VS Code Dark"
+vscLight   = tableStyle == "VS Code Light"
+bool vsc   = vscDark or vscLight
+// All panel colors are SOLID (no transparency) so candles never show through a table.
+// VS Code Dark: editor #1E1E1E, sidebar #252526, header #2D2D30, text #CCCCCC, secondary #9D9D9D, border #3E3E42, status bar #007ACC.
+// VS Code Light: editor #FFFFFF, sidebar #F3F3F3, header #E8E8E8, text #3B3B3B, secondary #6E7681, border #E5E5E5, status bar #007ACC.
+tBg     = vscDark ? color.rgb(30, 30, 30) : vscLight ? color.rgb(255, 255, 255) : panelDark ? color.rgb(30, 34, 45) : panelLight ? color.rgb(255, 255, 255) : chart.bg_color
+tFg     = vscDark ? color.rgb(252, 252, 252) : vscLight ? color.rgb(20, 20, 20) : panelDark ? color.rgb(209, 212, 220) : panelLight ? color.rgb(19, 23, 34) : chart.fg_color
+tZebra  = vscDark ? color.rgb(37, 37, 38) : vscLight ? color.rgb(243, 243, 243) : panelDark ? color.rgb(37, 41, 54) : panelLight ? color.rgb(245, 247, 251) : color.from_gradient(0.05, 0.0, 1.0, chart.bg_color, chart.fg_color)
+tHead   = vscDark ? color.rgb(58, 58, 64) : vscLight ? color.rgb(220, 220, 222) : panelDark ? color.rgb(58, 64, 82) : panelLight ? color.rgb(231, 234, 242) : color.from_gradient(0.13, 0.0, 1.0, chart.bg_color, chart.fg_color)
+tMuted  = vscDark ? color.rgb(218, 218, 218) : vscLight ? color.rgb(50, 54, 62) : panelDark ? color.rgb(195, 198, 210) : panelLight ? color.rgb(60, 64, 80) : color.from_gradient(0.80, 0.0, 1.0, chart.bg_color, chart.fg_color)
+tLine   = vscDark ? color.rgb(120, 120, 128) : vscLight ? color.rgb(170, 170, 170) : panelDark ? color.rgb(110, 116, 134) : panelLight ? color.rgb(165, 170, 185) : color.from_gradient(0.38, 0.0, 1.0, chart.bg_color, chart.fg_color)
+tFrame  = tMuted
+tBar    = vsc ? color.rgb(0, 122, 204) : tBg
+tBarFg  = vsc ? color.rgb(255, 255, 255) : tMuted
+
+// Black or white text, whichever contrasts better with the label fill.
+f_txt(color c) =>
+    (0.299 * color.r(c) + 0.587 * color.g(c) + 0.114 * color.b(c)) > 140 ? color.black : color.white
+
+// -- CORE SERIES --
+atr = inRun ? (ta.atr(atrLen)) : na
+rsi = inRun ? (ta.rsi(close, rsiLen)) : na
+float macdL = na
+float macdSigL = na
+float adx = na
+if inRun
+    [mA_, mB_, _] = ta.macd(close, macdF, macdS, macdSig)
+    [_, _, aA_] = ta.dmi(adxLen, adxLen)
+    macdL := mA_
+    macdSigL := mB_
+    adx := aA_
+emaF = inRun ? (ta.ema(close, emaFastLen)) : na
+emaS = inRun ? (ta.ema(close, emaSlowLen)) : na
+ema200 = inRun ? (ta.ema(close, ema200Len)) : na
+ema200Slope = ema200 - ema200[1]
+roc = inRun ? (ta.roc(close, rocLen)) : na
+
+// HTF EMA: previous COMPLETED HTF bar. Offset [1] with lookahead_on is the documented non-repainting pattern.
+htfValid = timeframe.in_seconds(htfMin) >= timeframe.in_seconds()
+// lookahead_off only (a lookahead_on call made TradingView show a "look-ahead bias" caution).
+// The value is frozen at each HTF bar open to the previous COMPLETED HTF bar, so history and realtime agree.
+htfRaw = inRun ? (request.security(syminfo.tickerid, htfMin, ta.ema(close, ema200Len), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_off)) : na
+htfNewBar = inRun ? (ta.change(time(htfValid ? htfMin : timeframe.period)) != 0) : false
+var float htfEMA = na
+if htfNewBar
+    htfEMA := htfRaw[1]
+useHTFEff = useHTF and htfValid
+
+vwap = inRun ? (ta.vwap(hlc3)) : na
+var float avwapPV  = 0.0
+var float avwapVol = 0.0
+var float avwapVal = na
+
+volSMA = inRun ? (ta.sma(volume, rvolLen)) : na
+hasVol = volSMA > 0
+rvol   = hasVol ? volume / volSMA : na
+stdev20 = inRun ? (ta.stdev(hlc3, 20)) : na
+
+bbStd   = inRun ? (ta.stdev(close, bbLen)) : na
+bbBasis = inRun ? (ta.sma(close, bbLen)) : na
+bbUp    = bbBasis + bbDev * bbStd
+bbDn    = bbBasis - bbDev * bbStd
+kcBase  = inRun ? (ta.ema(close, kcLen)) : na
+kcAtr   = inRun ? (ta.atr(kcLen)) : na
+kcUp    = kcBase + kcMult * kcAtr
+kcDn    = kcBase - kcMult * kcAtr
+squeeze = (bbUp - bbDn) < (kcUp - kcDn)
+sqRelease = squeeze[1] and not squeeze
+
+regBasis = inRun ? (showAnalysisLine ? ta.linreg(close, regLen, 0) : na) : na
+rCorr = inRun ? (useR2Gate ? ta.correlation(close, bar_index, regLen) : na) : na
+r2 = rCorr * rCorr
+
+zMean  = inRun ? (ta.sma(close, zLen)) : na
+zStdev = inRun ? (ta.stdev(close, zLen)) : na
+zscore = zStdev > 0 ? (close - zMean) / zStdev : 0.0
+
+// -- SESSION / ORB --
+inSessionRaw = inRun ? (useSessionFilter ? not na(time(timeframe.period, sess, syminfo.timezone)) : true) : true
+inSession = useSessionFilter ? inSessionRaw : true
+startHH = useSessionFilter ? int(str.tonumber(str.substring(sess, 0, 2))) : 0
+startMM = useSessionFilter ? int(str.tonumber(str.substring(sess, 2, 4))) : 0
+endHH   = useSessionFilter ? int(str.tonumber(str.substring(sess, 5, 7))) : 0
+endMM   = useSessionFilter ? int(str.tonumber(str.substring(sess, 7, 9))) : 0
+sessStartTS = inRun ? (useSessionFilter ? timestamp(syminfo.timezone, year, month, dayofmonth, startHH, startMM) : 0) : 0
+sessEndTS   = inRun ? (useSessionFilter ? timestamp(syminfo.timezone, year, month, dayofmonth, endHH, endMM) : 0) : 0
+newSession = inSession and not inSession[1]
+newDay = inRun ? (ta.change(time("D")) != 0) : false
+// Anchor ORB and AVWAP on the session start when the filter is on (a pre-session bar must not seed the range).
+newAnchor = useSessionFilter ? newSession : newDay
+
+if newAnchor
+    avwapPV := 0.0
+    avwapVol := 0.0
+    avwapVal := na
+if useAVWAP and not minimalOverlay and inSession and hasVol
+    avwapPV += hlc3 * volume
+    avwapVol += volume
+    avwapVal := avwapVol > 0 ? avwapPV / avwapVol : na
+
+avoidEarly = useSessionFilter and inSession and (time < (sessStartTS + avoidFirst * 60000))
+avoidLate  = useSessionFilter and inSession and (time > (sessEndTS - avoidLast * 60000))
+avoidWin = avoidEarly or avoidLate
+
+var float orbHi = na
+var float orbLo = na
+var int orbBarsCt = 0
+_tfSec = timeframe.in_seconds()
+_denMin = _tfSec > 0 ? _tfSec / 60.0 : 1.0
+barsNeeded = math.max(1, int(math.round(orbMin / _denMin)))
+if newAnchor
+    orbHi := high
+    orbLo := low
+    orbBarsCt := 1
+else if inSession and orbBarsCt < barsNeeded
+    orbHi := math.max(orbHi, high)
+    orbLo := math.min(orbLo, low)
+    orbBarsCt += 1
+orbDone = inSession and orbBarsCt >= barsNeeded
+orbBOup = orbDone and close > orbHi
+orbBOdn = orbDone and close < orbLo
+
+// End-of-session flatten: place the order on the LAST in-session bar so it fills at the next open.
+lastSessBar = useSessionFilter ? (inSession and time_close >= sessEndTS) : session.islastbar
+
+// -- STRUCTURE / PATTERNS --
+ph = inRun ? (ta.pivothigh(high, swLen, swLen)) : na
+pl = inRun ? (ta.pivotlow(low, swLen, swLen)) : na
+var float lastPH = na
+var float lastPL = na
+var int lastPHBar = na
+var int lastPLBar = na
+if not na(ph)
+    lastPH := ph
+    lastPHBar := bar_index - swLen
+if not na(pl)
+    lastPL := pl
+    lastPLBar := bar_index - swLen
+bosBull = not na(lastPH) and close > lastPH
+bosBear = not na(lastPL) and close < lastPL
+bullFVG = low > high[2] and (low - high[2]) > fvgMinATR * atr
+bearFVG = high < low[2] and (low[2] - high) > fvgMinATR * atr
+
+upperWick = high - math.max(open, close)
+lowerWick = math.min(open, close) - low
+body = math.abs(close - open)
+engBull = useEngulf and close[1] < open[1] and close > open and open <= close[1] and close >= open[1] and (close - open) > (open[1] - close[1])
+engBear = useEngulf and close[1] > open[1] and close < open and open >= close[1] and close <= open[1] and (open - close) > (close[1] - open[1])
+pinBull = usePin and lowerWick > body * 2 and upperWick < body and close > open
+pinBear = usePin and upperWick > body * 2 and lowerWick < body and close < open
+morningStar = useStars and close[2] < open[2] and math.abs(close[1] - open[1]) <= body[2] * 0.5 and close > open and close > (open[2] + close[2]) / 2
+eveningStar = useStars and close[2] > open[2] and math.abs(close[1] - open[1]) <= body[2] * 0.5 and close < open and close < (open[2] + close[2]) / 2
+
+// -- EXPANDED CANDLESTICK LIBRARY (textbook OHLC definitions) --
+range_ = high - low
+whiteMarubozu = useExpandedPatterns and close > open and range_ > 0 and body >= range_ * 0.90
+blackMarubozu = useExpandedPatterns and close < open and range_ > 0 and body >= range_ * 0.90
+
+longLowerWickShape = lowerWick > body * 2 and upperWick < body
+longUpperWickShape = upperWick > body * 2 and lowerWick < body
+hammerPat       = useExpandedPatterns and longLowerWickShape and emaF < emaS
+hangingManPat   = useExpandedPatterns and longLowerWickShape and emaF > emaS
+invHammerPat    = useExpandedPatterns and longUpperWickShape and emaF < emaS
+shootingStarPat = useExpandedPatterns and longUpperWickShape and emaF > emaS
+
+midPrior1 = (open[1] + close[1]) / 2
+piercingLine   = useExpandedPatterns and close[1] < open[1] and close > open and open <= close[1] and close > midPrior1 and close < open[1]
+darkCloudCover = useExpandedPatterns and close[1] > open[1] and close < open and open >= close[1] and close < midPrior1 and close > open[1]
+
+bullishHarami = useExpandedPatterns and close[1] < open[1] and close > open and open > close[1] and close < open[1] and body < body[1]
+bearishHarami = useExpandedPatterns and close[1] > open[1] and close < open and open < close[1] and close > open[1] and body < body[1]
+
+tweezerBottom = useExpandedPatterns and math.abs(low - low[1]) <= 0.1 * atr and close[1] < open[1] and close > open
+tweezerTop    = useExpandedPatterns and math.abs(high - high[1]) <= 0.1 * atr and close[1] > open[1] and close < open
+
+threeWhiteSoldiers = useExpandedPatterns and close > open and close[1] > open[1] and close[2] > open[2] and close > close[1] and close[1] > close[2] and open > open[1] and open[1] > open[2] and open < close[1] and open[1] < close[2] and body > (high - low) * 0.5 and body[1] > (high[1] - low[1]) * 0.5 and body[2] > (high[2] - low[2]) * 0.5
+threeBlackCrows    = useExpandedPatterns and close < open and close[1] < open[1] and close[2] < open[2] and close < close[1] and close[1] < close[2] and open < open[1] and open[1] < open[2] and open > close[1] and open[1] > close[2] and body > (high - low) * 0.5 and body[1] > (high[1] - low[1]) * 0.5 and body[2] > (high[2] - low[2]) * 0.5
+
+threeInsideUp   = useExpandedPatterns and close[2] < open[2] and close[1] > open[1] and open[1] > close[2] and close[1] < open[2] and close > open and close > open[2]
+threeInsideDown = useExpandedPatterns and close[2] > open[2] and close[1] < open[1] and open[1] < close[2] and close[1] > open[2] and close < open and close < open[2]
+
+threeOutsideUp   = useExpandedPatterns and close[2] < open[2] and close[1] > open[1] and open[1] < close[2] and close[1] > open[2] and close > open and close > close[1]
+threeOutsideDown = useExpandedPatterns and close[2] > open[2] and close[1] < open[1] and open[1] > close[2] and close[1] < open[2] and close < open and close < close[1]
+
+risingThreeMethods  = useExpandedPatterns and close[3] > open[3] and (close[3] - open[3]) > (high[3] - low[3]) * 0.6 and high[2] <= high[3] and low[2] >= low[3] and high[1] <= high[3] and low[1] >= low[3] and close > open and close > high[3]
+fallingThreeMethods = useExpandedPatterns and close[3] < open[3] and (open[3] - close[3]) > (high[3] - low[3]) * 0.6 and high[2] <= high[3] and low[2] >= low[3] and high[1] <= high[3] and low[1] >= low[3] and close < open and close < low[3]
+
+patBullAny = engBull or pinBull or morningStar or hammerPat or invHammerPat or piercingLine or bullishHarami or tweezerBottom or threeWhiteSoldiers or threeInsideUp or threeOutsideUp or risingThreeMethods or whiteMarubozu
+patBearAny = engBear or pinBear or eveningStar or hangingManPat or shootingStarPat or darkCloudCover or bearishHarami or tweezerTop or threeBlackCrows or threeInsideDown or threeOutsideDown or fallingThreeMethods or blackMarubozu
+
+patNameBull() =>
+    string nm = na
+    if risingThreeMethods
+        nm := "Rising Three Methods"
+    else if threeWhiteSoldiers
+        nm := "Three White Soldiers"
+    else if threeInsideUp
+        nm := "Three Inside Up"
+    else if threeOutsideUp
+        nm := "Three Outside Up"
+    else if morningStar
+        nm := "Morning Star"
+    else if piercingLine
+        nm := "Piercing Line"
+    else if engBull
+        nm := "Bullish Engulfing"
+    else if bullishHarami
+        nm := "Bullish Harami"
+    else if tweezerBottom
+        nm := "Tweezer Bottom"
+    else if hammerPat
+        nm := "Hammer"
+    else if invHammerPat
+        nm := "Inverted Hammer"
+    else if whiteMarubozu
+        nm := "White Marubozu"
+    else if pinBull
+        nm := "Bullish Pin Bar"
+    nm
+
+patNameBear() =>
+    string nm = na
+    if fallingThreeMethods
+        nm := "Falling Three Methods"
+    else if threeBlackCrows
+        nm := "Three Black Crows"
+    else if threeInsideDown
+        nm := "Three Inside Down"
+    else if threeOutsideDown
+        nm := "Three Outside Down"
+    else if eveningStar
+        nm := "Evening Star"
+    else if darkCloudCover
+        nm := "Dark Cloud Cover"
+    else if engBear
+        nm := "Bearish Engulfing"
+    else if bearishHarami
+        nm := "Bearish Harami"
+    else if tweezerTop
+        nm := "Tweezer Top"
+    else if hangingManPat
+        nm := "Hanging Man"
+    else if shootingStarPat
+        nm := "Shooting Star"
+    else if blackMarubozu
+        nm := "Black Marubozu"
+    else if pinBear
+        nm := "Bearish Pin Bar"
+    nm
+
+// -- BREAKOUT HIGHLIGHTER (visual only, independent of the confluence engine) --
+donHiBrk = inRun ? (showBreakouts ? ta.highest(high, donBreakLen) : na) : na
+donLoBrk = inRun ? (showBreakouts ? ta.lowest(low, donBreakLen) : na) : na
+donBreakUp = close > donHiBrk[1]
+donBreakDn = close < donLoBrk[1]
+
+breakUpRaw = breakoutMethod == "Donchian Only" ? donBreakUp : breakoutMethod == "ORB Only" ? orbBOup : (donBreakUp or orbBOup)
+breakDnRaw = breakoutMethod == "Donchian Only" ? donBreakDn : breakoutMethod == "ORB Only" ? orbBOdn : (donBreakDn or orbBOdn)
+
+rvolOKBreak = not requireRvolOnBreak or not hasVol or rvol >= rvolMin
+breakUpGate = showBreakouts and breakUpRaw and rvolOKBreak
+breakDnGate = showBreakouts and breakDnRaw and rvolOKBreak
+// First bar of each breakout run only (1.4.0 marked every consecutive bar).
+breakUp = breakUpGate and not breakUpGate[1]
+breakDn = breakDnGate and not breakDnGate[1]
+
+rvolTxt = hasVol ? str.tostring(rvol, "#.##") + "x" : "n/a"
+
+breakUpReason() =>
+    string r = na
+    if donBreakUp and orbBOup
+        r := "Donchian(" + str.tostring(donBreakLen) + ") + ORB breakout, RVOL " + rvolTxt
+    else if donBreakUp
+        r := "Donchian(" + str.tostring(donBreakLen) + ") high breakout, RVOL " + rvolTxt
+    else if orbBOup
+        r := "Opening-range high breakout, RVOL " + rvolTxt
+    r
+
+breakDnReason() =>
+    string r = na
+    if donBreakDn and orbBOdn
+        r := "Donchian(" + str.tostring(donBreakLen) + ") + ORB breakdown, RVOL " + rvolTxt
+    else if donBreakDn
+        r := "Donchian(" + str.tostring(donBreakLen) + ") low breakdown, RVOL " + rvolTxt
+    else if orbBOdn
+        r := "Opening-range low breakdown, RVOL " + rvolTxt
+    r
+
+plotshape(breakUp, title="Breakout up", location=location.belowbar, style=shape.arrowup, color=color.rgb(0, 200, 83), size=size.normal, display=display.pane)
+plotshape(breakDn, title="Breakout down", location=location.abovebar, style=shape.arrowdown, color=color.rgb(255, 23, 68), size=size.normal, display=display.pane)
+if breakUp and showBreakoutText
+    label.new(bar_index, low - atr, "B", style=label.style_label_up, textcolor=f_txt(cBull), color=cBull, size=size.normal, tooltip=breakUpReason())
+if breakDn and showBreakoutText
+    label.new(bar_index, high + atr, "B", style=label.style_label_down, textcolor=f_txt(cBear), color=cBear, size=size.normal, tooltip=breakDnReason())
+
+// -- V/U SHAPE CLASSIFIER --
+// Describes a CONFIRMED pivot shapeLen bars back. Never looks forward.
+shapePL = inRun ? (showShapePatterns ? ta.pivotlow(low, shapeLen, shapeLen) : na) : na
+shapePH = inRun ? (showShapePatterns ? ta.pivothigh(high, shapeLen, shapeLen) : na) : na
+int shapeHalf = int(math.max(1, math.floor(shapeLen / 2.0)))
+
+classifyBottom() =>
+    string tag = na
+    if not na(shapePL)
+        float leftRef = close[shapeLen * 2]
+        float depth = math.min(leftRef, close) - shapePL
+        if depth >= shapeMinDepthAtr * atr
+            int cnt = 0
+            for i = (shapeLen - shapeHalf) to (shapeLen + shapeHalf)
+                if math.abs(low[i] - shapePL) <= shapeNearAtr * atr
+                    cnt += 1
+            tag := cnt >= shapeHalf ? "U" : "V"
+    tag
+
+classifyTop() =>
+    string tag = na
+    if not na(shapePH)
+        float leftRef = close[shapeLen * 2]
+        float depth = shapePH - math.max(leftRef, close)
+        if depth >= shapeMinDepthAtr * atr
+            int cnt = 0
+            for i = (shapeLen - shapeHalf) to (shapeLen + shapeHalf)
+                if math.abs(high[i] - shapePH) <= shapeNearAtr * atr
+                    cnt += 1
+            tag := cnt >= shapeHalf ? "ROUND" : "SPIKE"
+    tag
+
+bottomShape = classifyBottom()
+topShape = classifyTop()
+
+if showShapePatterns and not na(bottomShape)
+    bCol = bottomShape == "U" ? cAccent : cBull
+    label.new(bar_index - shapeLen, shapePL, bottomShape, style=label.style_label_up, textcolor=f_txt(bCol), color=bCol, size=size.normal, tooltip=bottomShape == "U" ? "U-bottom (rounded base)" : "V-bottom (sharp reversal)")
+
+if showShapePatterns and not na(topShape)
+    tCol = topShape == "ROUND" ? cAccent : cBear
+    label.new(bar_index - shapeLen, shapePH, topShape == "ROUND" ? "R" : "S", style=label.style_label_down, textcolor=f_txt(tCol), color=tCol, size=size.normal, tooltip=topShape == "ROUND" ? "Rounded top" : "Spike top")
+
+// -- REGIME --
+isTrending = adx >= adxGate
+
+// -- STRATEGY MODULES (lean set; each -1 / 0 / +1; combined per FAMILY) --
+modsOn = scoreMode == "Backbone + strategy modules"
+f_tilt(int sm, int n) => n > 0 ? sm / float(n) : 0.0
+f_fvote(float t) => t >= famMin ? 1 : t <= -famMin ? -1 : 0
+f_recent(bool upEv, bool dnEv) =>
+    int bu = ta.barssince(upEv)
+    int bd = ta.barssince(dnEv)
+    (bu < holdBars and (na(bd) or bu <= bd)) ? 1 : (bd < holdBars and (na(bu) or bd < bu)) ? -1 : 0
+
+mdBull = emaF > emaS and emaS > ema200
+mdBear = emaF < emaS and emaS < ema200
+
+// ---- Mean reversion (feeds the existing mean-reversion layer; ranging regime only) ----
+rsi2 = inRun ? (useRSI2 ? ta.rsi(close, 2) : na) : na
+mZfade = zscore <= -zThresh ? 1 : zscore >= zThresh ? -1 : 0
+mRSI2 = (rsi2 < rsi2Low and close > ema200) ? 1 : (rsi2 > rsi2High and close < ema200) ? -1 : 0
+mBBrev = close < bbDn ? 1 : close > bbUp ? -1 : 0
+mVWrev = close < vwap - vwRevK * stdev20 ? 1 : close > vwap + vwRevK * stdev20 ? -1 : 0
+mrSum = (useZfade ? mZfade : 0) + (useRSI2 ? mRSI2 : 0) + (useBBrev ? mBBrev : 0) + (useVWrev ? mVWrev : 0)
+mrCnt = (useZfade ? 1 : 0) + (useRSI2 ? 1 : 0) + (useBBrev ? 1 : 0) + (useVWrev ? 1 : 0)
+mrFam = f_fvote(f_tilt(mrSum, mrCnt))
+
+// ---- Pullback / swing ----
+mDip = (mdBull and (rsi < dipRsi or close < emaF) and close > emaS and close > open) ? 1 : (mdBear and (rsi > 100 - dipRsi or close > emaF) and close < emaS and close < open) ? -1 : 0
+legUp = not na(lastPHBar) and not na(lastPLBar) and lastPHBar > lastPLBar and lastPH > lastPL
+legDn = not na(lastPHBar) and not na(lastPLBar) and lastPLBar > lastPHBar and lastPH > lastPL
+retUp = legUp ? (lastPH - close) / (lastPH - lastPL) : na
+retDn = legDn ? (close - lastPL) / (lastPH - lastPL) : na
+mFibPB = (legUp and retUp >= fibLo and retUp <= fibHi and emaF > emaS and close > open) ? 1 : (legDn and retDn >= fibLo and retDn <= fibHi and emaF < emaS and close < open) ? -1 : 0
+bosUpEv = bosBull and not bosBull[1]
+bosDnEv = bosBear and not bosBear[1]
+var float flipSup = na
+var int flipSupBar = na
+var float flipRes = na
+var int flipResBar = na
+if bosUpEv
+    flipSup := lastPH
+    flipSupBar := bar_index
+if bosDnEv
+    flipRes := lastPL
+    flipResBar := bar_index
+srUp = not na(flipSup) and bar_index > flipSupBar and bar_index - flipSupBar <= flipAge and low <= flipSup + 0.5 * atr and low >= flipSup - 0.5 * atr and close > flipSup
+srDn = not na(flipRes) and bar_index > flipResBar and bar_index - flipResBar <= flipAge and high >= flipRes - 0.5 * atr and high <= flipRes + 0.5 * atr and close < flipRes
+mSRF = srUp ? 1 : srDn ? -1 : 0
+pbSum = (useDip ? mDip : 0) + (useFibPB ? mFibPB : 0) + (useSRF ? mSRF : 0)
+pbCnt = (useDip ? 1 : 0) + (useFibPB ? 1 : 0) + (useSRF ? 1 : 0)
+pbV = f_fvote(f_tilt(pbSum, pbCnt))
+
+// ---- Intraday ----
+var float dayOpen = na
+var float gapATR = 0.0
+if newDay
+    dayOpen := open
+    gapATR := atr > 0 ? nz((open - close[1]) / atr) : 0.0
+mGap = gapMode == "Go" ? ((gapATR >= gapMinATR and close > dayOpen) ? 1 : (gapATR <= -gapMinATR and close < dayOpen) ? -1 : 0) : ((gapATR >= gapMinATR and close < dayOpen) ? -1 : (gapATR <= -gapMinATR and close > dayOpen) ? 1 : 0)
+mVWT = (close > vwap and vwap > vwap[vwSlope]) ? 1 : (close < vwap and vwap < vwap[vwSlope]) ? -1 : 0
+idSum = (useGap ? mGap : 0) + (useVWT ? mVWT : 0)
+idCnt = (useGap ? 1 : 0) + (useVWT ? 1 : 0)
+idV = f_fvote(f_tilt(idSum, idCnt))
+
+// ---- Price action ----
+swUp = not na(lastPL) and low < lastPL and close > lastPL and close > open
+swDn = not na(lastPH) and high > lastPH and close < lastPH and close < open
+mSweep = inRun ? f_recent(swUp, swDn) : 0
+mCHoCH = inRun ? f_recent(bosUpEv and emaF < emaS, bosDnEv and emaF > emaS) : 0
+paSum = (useSweep ? mSweep : 0) + (useCHoCH ? mCHoCH : 0)
+paCnt = (useSweep ? 1 : 0) + (useCHoCH ? 1 : 0)
+paV = f_fvote(f_tilt(paSum, paCnt))
+
+// -- VOTES (each -1 / 0 / +1) --
+bullTrendRaw = emaF > emaS and emaS > ema200 and ema200Slope >= 0 and (not useHTFEff or close > htfEMA)
+bearTrendRaw = emaF < emaS and emaS < ema200 and ema200Slope <= 0 and (not useHTFEff or close < htfEMA)
+trendQualityOK = not useR2Gate or (not na(r2) and r2 >= r2Thresh)
+tV = trendQualityOK ? (bullTrendRaw ? 1 : bearTrendRaw ? -1 : 0) : 0
+
+rOK  = rsi >= rsiBull ? 1 : rsi <= rsiBear ? -1 : 0
+mOK  = macdL > macdSigL ? 1 : macdL < macdSigL ? -1 : 0
+aOK  = adx >= adxGate ? 1 : 0
+mSum = aOK == 1 ? rOK + mOK : 0
+mV   = mSum > 0 ? 1 : mSum < 0 ? -1 : 0
+
+rV = roc > rocThresh ? 1 : roc < -rocThresh ? -1 : 0
+
+volSpike = hasVol and volume > math.max(1.2, spikeK) * volSMA
+vV = (hasVol and rvol >= rvolMin and volSpike) ? (close > emaF ? 1 : close < emaF ? -1 : 0) : 0
+
+sV = (bosBull or bullFVG) ? 1 : (bosBear or bearFVG) ? -1 : 0
+
+sqV = sqRelease ? (close > bbBasis ? 1 : close < bbBasis ? -1 : 0) : 0
+
+vwV = (close > vwap and close > vwap + vwapDevThresh * stdev20) ? 1 : (close < vwap and close < vwap - vwapDevThresh * stdev20) ? -1 : 0
+
+// If a bullish and a bearish pattern fire on the same bar they cancel (1.4.0 silently preferred bullish).
+pV = (patBullAny and not patBearAny) ? 1 : (patBearAny and not patBullAny) ? -1 : 0
+
+mrV = (useMRVote and not isTrending) ? (modsOn ? mrFam : mZfade) : 0
+
+orbV = useORBVote ? (orbBOup ? 1 : orbBOdn ? -1 : 0) : 0
+
+// -- SCORE: every weight is an input; a weight of 0 removes the layer from votes, counts and the denominator --
+wPBe = (modsOn and pbCnt > 0) ? wPB : 0
+wIDe = (modsOn and idCnt > 0) ? wID : 0
+wPAe = (modsOn and paCnt > 0) ? wPA : 0
+layerVotes = array.from(tV, mV, rV, vV, sV, sqV, vwV, pV, mrV, orbV, pbV, idV, paV)
+layerWts = array.from(wT, isTrending ? wM : 0, wR, wV_, wS, wSq, wVW, wP, (useMRVote and not isTrending) ? wZ : 0, useORBVote ? wORB : 0, wPBe, wIDe, wPAe)
+int maxEff = 0
+int bullScore = 0
+int bearScore = 0
+int layersBull = 0
+int layersBear = 0
+int layersMax = 0
+for i = 0 to array.size(layerVotes) - 1
+    int w = array.get(layerWts, i)
+    if w > 0
+        int v = array.get(layerVotes, i)
+        maxEff += w
+        layersMax += 1
+        if v > 0
+            bullScore += w
+            layersBull += 1
+        else if v < 0
+            bearScore += w
+            layersBear += 1
+scoreBull = maxEff > 0 ? math.round(100.0 * bullScore / maxEff) : 0
+scoreBear = maxEff > 0 ? math.round(100.0 * bearScore / maxEff) : 0
+
+// -- DASHBOARD DATA (per bar, inside the processed window only) --
+atrRank = inRun ? ta.percentrank(atr / close * 100.0, 100) : na
+var float dayHi = na
+var float dayLo = na
+if inRun
+    if newDay or na(dayHi)
+        dayHi := high
+        dayLo := low
+    else
+        dayHi := math.max(dayHi, high)
+        dayLo := math.min(dayLo, low)
+htfVote = (useHTFEff and not na(htfEMA)) ? (close > htfEMA ? 1 : close < htfEMA ? -1 : 0) : 0
+
+// Evidence tracking: the current vote of each of the 21 signals and the bar where it last changed (for "Fired").
+var int[] evPrev  = array.new_int(21, 0)
+var int[] evOnset = array.new_int(21, 0)
+if inRun
+    int[] vNow = array.from(tV, mV, rV, vV, sV, sqV, vwV, pV, orbV, useZfade ? mZfade : 0, useRSI2 ? mRSI2 : 0, useBBrev ? mBBrev : 0, useVWrev ? mVWrev : 0, useDip ? mDip : 0, useFibPB ? mFibPB : 0, useSRF ? mSRF : 0, useGap ? mGap : 0, useVWT ? mVWT : 0, useSweep ? mSweep : 0, useCHoCH ? mCHoCH : 0, htfVote)
+    for i = 0 to 20
+        int vn = array.get(vNow, i)
+        if vn != array.get(evPrev, i)
+            array.set(evOnset, i, bar_index)
+            array.set(evPrev, i, vn)
+
+// Multi-timeframe strip: previous COMPLETED bar of each timeframe, frozen at each HTF open, lookahead off. Off by default.
+tf5Valid  = timeframe.in_seconds("5") >= timeframe.in_seconds()
+tf15Valid = timeframe.in_seconds("15") >= timeframe.in_seconds()
+tfDValid  = timeframe.in_seconds("D") >= timeframe.in_seconds()
+bool mtfOn = inRun and showMTF
+float m5Raw  = (mtfOn and tf5Valid) ? request.security(syminfo.tickerid, "5", ta.ema(close, emaFastLen) - ta.ema(close, emaSlowLen), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_off) : na
+float m15Raw = (mtfOn and tf15Valid) ? request.security(syminfo.tickerid, "15", ta.ema(close, emaFastLen) - ta.ema(close, emaSlowLen), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_off) : na
+float mDRaw  = (mtfOn and tfDValid) ? request.security(syminfo.tickerid, "D", ta.ema(close, emaFastLen) - ta.ema(close, emaSlowLen), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_off) : na
+bool m5New  = (mtfOn and tf5Valid) ? ta.change(time("5")) != 0 : false
+bool m15New = (mtfOn and tf15Valid) ? ta.change(time("15")) != 0 : false
+bool mDNew  = (mtfOn and tfDValid) ? ta.change(time("D")) != 0 : false
+var float mtf5 = na
+var float mtf15 = na
+var float mtfD = na
+if m5New
+    mtf5 := m5Raw[1]
+if m15New
+    mtf15 := m15Raw[1]
+if mDNew
+    mtfD := mDRaw[1]
+
+// -- SIGNAL GATES (no broker position: a VIRTUAL trade stands in for it) --
+var int sigDayKey = na
+var int sigToday = 0
+thisDay = year * 10000 + month * 100 + dayofmonth
+if barstate.isfirst
+    sigDayKey := thisDay
+if sigDayKey != thisDay
+    sigDayKey := thisDay
+    sigToday := 0
+var int lastExitBar = na
+cooldownOK = na(lastExitBar) or (bar_index - lastExitBar >= cooldownBars)
+
+// Risk DISTANCE in price units (stop distance). Levels are built from it.
+calcStopDist(bool isLong) =>
+    float d = na
+    if stopMethod == "Dynamic ATR"
+        d := atrMult * atr
+    else if stopMethod == "Static ATR"
+        d := staticATR * atr
+    else if stopMethod == "Swing Levels"
+        if isLong
+            d := (not na(lastPL) and lastPL < close) ? close - lastPL : na
+        else
+            d := (not na(lastPH) and lastPH > close) ? lastPH - close : na
+    else
+        float volAdj = (rvol >= rvolMin ? 1.0 : 1.25) * (squeeze ? 0.9 : 1.1)
+        d := (atrMult * volAdj) * atr
+    na(d) ? na : math.max(d, 0.5 * atr)
+
+// -- VIRTUAL TRADE STATE --
+var int vDir = 0
+var int vPend = 0
+var float vPendDist = na
+var float entryPx = na
+var float sl = na
+var float t1 = na
+var float t2 = na
+var float t3 = na
+var bool t1Hit = false
+var bool t2Hit = false
+var int vBars = 0
+var int nTr = 0
+var int nT1 = 0
+var int nT2 = 0
+var int nT3 = 0
+var int nStop = 0
+var int nOther = 0
+var int pendReg = 0
+var int pendSc = 0
+var int eReg = 0
+var int eSc = 0
+var int[] tDir = array.new_int()
+var int[] tReg = array.new_int()
+var int[] tSc  = array.new_int()
+var int[] tH1  = array.new_int()
+var int[] tH2  = array.new_int()
+var int[] tH3  = array.new_int()
+bool evStop = false
+bool evT1 = false
+bool evT2 = false
+bool evT3 = false
+bool confB = barstate.isconfirmed
+
+// Step A1: a pending entry from the previous bar's signal fills at THIS bar's open.
+if confB and vPend != 0
+    vDir := vPend
+    entryPx := open
+    sl := vDir > 0 ? open - vPendDist : open + vPendDist
+    t1 := vDir > 0 ? open + t1R * vPendDist : open - t1R * vPendDist
+    t2 := vDir > 0 ? open + t2R * vPendDist : open - t2R * vPendDist
+    t3 := vDir > 0 ? open + t3R * vPendDist : open - t3R * vPendDist
+    t1Hit := false
+    t2Hit := false
+    vBars := 0
+    eReg := pendReg
+    eSc := pendSc
+    vPend := 0
+
+// Step A2: follow the open virtual trade on this bar. The STOP is checked first (conservative).
+if confB and vDir != 0
+    vBars += 1
+    bool isL = vDir > 0
+    bool stopHit = isL ? low <= sl : high >= sl
+    string outcome = ""
+    if stopHit
+        outcome := "STOP"
+        evStop := true
+    else
+        if not t1Hit and (isL ? high >= t1 : low <= t1)
+            t1Hit := true
+            evT1 := true
+        if not t2Hit and (isL ? high >= t2 : low <= t2)
+            t2Hit := true
+            evT2 := true
+        if (isL ? high >= t3 : low <= t3)
+            outcome := "T3"
+            evT3 := true
+    if outcome == ""
+        if vBars >= maxHold
+            outcome := "TIMEOUT"
+        else if eodFlat and lastSessBar
+            outcome := "EOD"
+    if outcome != ""
+        if showLevels
+            color oc = outcome == "STOP" ? cBear : (outcome == "TIMEOUT" or outcome == "EOD") ? cGray : cBull
+            label.new(bar_index, isL ? high : low, outcome == "T3" ? "T3 hit" : outcome, style=isL ? label.style_label_down : label.style_label_up, size=size.normal, textcolor=f_txt(oc), color=oc)
+        // Record this closed virtual trade for Confidence B (direction, regime and strength at entry, targets reached).
+        array.push(tDir, vDir)
+        array.push(tReg, eReg)
+        array.push(tSc, eSc)
+        array.push(tH1, (t1Hit or outcome == "T3") ? 1 : 0)
+        array.push(tH2, (t2Hit or outcome == "T3") ? 1 : 0)
+        array.push(tH3, outcome == "T3" ? 1 : 0)
+        if array.size(tDir) > 400
+            array.shift(tDir)
+            array.shift(tReg)
+            array.shift(tSc)
+            array.shift(tH1)
+            array.shift(tH2)
+            array.shift(tH3)
+        nTr += 1
+        if t1Hit or outcome == "T3"
+            nT1 += 1
+        if t2Hit or outcome == "T3"
+            nT2 += 1
+        if outcome == "T3"
+            nT3 += 1
+        if outcome == "STOP" and not t1Hit
+            nStop += 1
+        if outcome == "TIMEOUT" or outcome == "EOD"
+            nOther += 1
+        vDir := 0
+        entryPx := na
+        sl := na
+        t1 := na
+        t2 := na
+        t3 := na
+        t1Hit := false
+        t2Hit := false
+        lastExitBar := bar_index
+
+// -- SIGNALS --
+warmupOK = bar_index >= runStart + warmBars
+inTod1 = inRun ? (useTod ? not na(time(timeframe.period, todWin1, syminfo.timezone)) : true) : true
+inTod2 = inRun ? (useTod ? not na(time(timeframe.period, todWin2, syminfo.timezone)) : true) : true
+todOK = not useTod or inTod1 or inTod2
+baseOK = confB and warmupOK and todOK and inSession and not avoidWin and cooldownOK and vDir == 0 and vPend == 0 and sigToday < maxSignalsDay and not pauseSignals
+longSig  = baseOK and layersBull >= minLayers and scoreBull >= minScore and bullScore > bearScore
+shortSig = baseOK and layersBear >= minLayers and scoreBear >= minScore and bearScore > bullScore
+
+// Step B: a new signal queues a virtual entry for the NEXT bar's open.
+if longSig
+    float dL = calcStopDist(true)
+    if not na(dL) and dL > 0
+        vPend := 1
+        vPendDist := dL
+        pendReg := isTrending ? 1 : 0
+        pendSc := scoreBull
+        sigToday += 1
+if shortSig
+    float dS = calcStopDist(false)
+    if not na(dS) and dS > 0
+        vPend := -1
+        vPendDist := dS
+        pendReg := isTrending ? 1 : 0
+        pendSc := scoreBear
+        sigToday += 1
+
+// -- STATE VOCABULARY: NO TRADE (0) -> WATCH (1) -> SETUP (2) -> ACTIVE (3) --
+bestSc = math.max(scoreBull, scoreBear)
+watchOK = warmupOK and inSession and bestSc >= minScore * watchPct / 100.0 and (layersBull >= minLayers - 1 or layersBear >= minLayers - 1)
+tradeState = vDir != 0 ? 3 : (longSig or shortSig or vPend != 0) ? 2 : watchOK ? 1 : 0
+qualified = tradeState >= 2
+sessionEnded = session.islastbar_regular
+farMaxPx = maxLevelATR * atr
+
+// -- ALERTS (indicator alertcondition; each one uses a plot count) --
+alertcondition(longSig, "Long signal", "Arbiter's Ledger: LONG signal on {{ticker}} ({{interval}})")
+alertcondition(shortSig, "Short signal", "Arbiter's Ledger: SHORT signal on {{ticker}} ({{interval}})")
+alertcondition(evT1, "Virtual T1 reached", "Arbiter's Ledger: T1 reached on {{ticker}} ({{interval}})")
+alertcondition(evT2, "Virtual T2 reached", "Arbiter's Ledger: T2 reached on {{ticker}} ({{interval}})")
+alertcondition(evT3, "Virtual T3 reached", "Arbiter's Ledger: T3 reached on {{ticker}} ({{interval}})")
+alertcondition(evStop, "Virtual stop hit", "Arbiter's Ledger: stop hit on {{ticker}} ({{interval}})")
+alertcondition(tradeState == 1 and tradeState[1] != 1, "Watch: setup forming", "Arbiter's Ledger: WATCH, a setup is forming on {{ticker}} ({{interval}})")
+alertcondition(tradeState == 2 and tradeState[1] < 2, "Setup qualified", "Arbiter's Ledger: SETUP qualified on {{ticker}} ({{interval}})")
+alertcondition(ta.change(isTrending), "Regime changed", "Arbiter's Ledger: regime changed on {{ticker}} ({{interval}})")
+
+// -- TRADE PLAN: live levels when in a trade, otherwise a PREVIEW from the current bias (not an order) --
+planLive   = vDir != 0
+planIsLong = planLive ? vDir > 0 : (vPend != 0 ? vPend > 0 : bullScore >= bearScore)
+planDist   = planLive ? na : calcStopDist(planIsLong)
+planOK     = planLive or (not na(planDist) and planDist > 0)
+pEntry = planLive ? entryPx : close
+pSL = planLive ? sl : (planOK ? (planIsLong ? close - planDist : close + planDist) : na)
+pT1 = planLive ? t1 : (planOK ? (planIsLong ? close + t1R * planDist : close - t1R * planDist) : na)
+pT2 = planLive ? t2 : (planOK ? (planIsLong ? close + t2R * planDist : close - t2R * planDist) : na)
+pT3 = planLive ? t3 : (planOK ? (planIsLong ? close + t3R * planDist : close - t3R * planDist) : na)
+
+var box[]   planBoxes  = array.new_box()
+var line[]  planLines  = array.new_line()
+var label[] planLabels = array.new_label()
+clearPlan() =>
+    while array.size(planBoxes) > 0
+        box.delete(array.pop(planBoxes))
+    while array.size(planLines) > 0
+        line.delete(array.pop(planLines))
+    while array.size(planLabels) > 0
+        label.delete(array.pop(planLabels))
+
+f_pctDist(float lvl) => na(lvl) or na(pEntry) or pEntry == 0 ? "" : (lvl >= pEntry ? "+" : "") + str.tostring((lvl - pEntry) / pEntry * 100.0, "#.##") + "%"
+
+if showPlan and barstate.islast and (qualified or previewZone) and not na(pSL) and not na(pT3) and not na(pEntry) and not (hideProjOffSession and sessionEnded and not planLive)
+    clearPlan()
+    int rx = bar_index + projBars
+    string pre = planLive ? "" : "~"
+    bool okT2 = math.abs(pT2 - close) <= farMaxPx
+    bool okT3 = math.abs(pT3 - close) <= farMaxPx
+    float rewardEnd = okT3 ? pT3 : okT2 ? pT2 : pT1
+    int zA = qualified ? math.max(70, zoneOpacity - 8) : 88
+    int lA = qualified ? 0 : 30
+    array.push(planBoxes, box.new(bar_index, math.max(pEntry, rewardEnd), rx, math.min(pEntry, rewardEnd), xloc=xloc.bar_index, bgcolor=color.new(cBull, zA), border_color=color.new(cBull, 100)))
+    array.push(planBoxes, box.new(bar_index, math.max(pEntry, pSL), rx, math.min(pEntry, pSL), xloc=xloc.bar_index, bgcolor=color.new(cBear, zA), border_color=color.new(cBear, 100)))
+    array.push(planLines, line.new(bar_index, pEntry, rx, pEntry, xloc=xloc.bar_index, color=color.new(cAccent, lA), width=3))
+    array.push(planLines, line.new(bar_index, pSL, rx, pSL, xloc=xloc.bar_index, color=color.new(cBear, lA), width=2, style=line.style_dashed))
+    array.push(planLines, line.new(bar_index, pT1, rx, pT1, xloc=xloc.bar_index, color=color.new(cBull, lA), width=2, style=line.style_dotted))
+    if okT2
+        array.push(planLines, line.new(bar_index, pT2, rx, pT2, xloc=xloc.bar_index, color=color.new(cBull, lA), width=1, style=line.style_dotted))
+    if okT3
+        array.push(planLines, line.new(bar_index, pT3, rx, pT3, xloc=xloc.bar_index, color=color.new(cBull, lA), width=1, style=line.style_dotted))
+    // Solid label backgrounds with automatic high-contrast text: price | R multiple | % from entry.
+    array.push(planLabels, label.new(rx, pEntry, (planLive ? "ENTRY " : "ENTRY~ ") + str.tostring(pEntry, format.mintick), style=label.style_label_left, size=size.normal, textcolor=f_txt(cAccent), color=cAccent))
+    array.push(planLabels, label.new(rx, pSL, "SL " + pre + str.tostring(pSL, format.mintick) + " · -1R · " + f_pctDist(pSL), style=label.style_label_left, size=size.normal, textcolor=f_txt(cBear), color=cBear))
+    array.push(planLabels, label.new(rx, pT1, "T1 " + pre + str.tostring(pT1, format.mintick) + " · " + str.tostring(t1R, "#.##") + "R · " + f_pctDist(pT1), style=label.style_label_left, size=size.normal, textcolor=f_txt(cBull), color=cBull))
+    if okT2
+        array.push(planLabels, label.new(rx, pT2, "T2 " + pre + str.tostring(pT2, format.mintick) + " · " + str.tostring(t2R, "#.##") + "R · " + f_pctDist(pT2), style=label.style_label_left, size=size.normal, textcolor=f_txt(cBull), color=cBull))
+    if okT3
+        array.push(planLabels, label.new(rx, pT3, "T3 " + pre + str.tostring(pT3, format.mintick) + " · " + str.tostring(t3R, "#.##") + "R · " + f_pctDist(pT3), style=label.style_label_left, size=size.normal, textcolor=f_txt(cBull), color=cBull))
+
+// -- FUTURE TREND PROJECTION (last bar only; extrapolation, NOT a forecast) --
+// Anchored at the last close and carried forward along the current regression slope.
+projReg0 = inRun ? (ta.linreg(close, projLen, 0)) : na
+projReg1 = inRun ? (ta.linreg(close, projLen, 1)) : na
+projSlope = projReg0 - projReg1
+
+var line[]     projLines = array.new_line()
+var polyline[] projPoly  = array.new<polyline>()
+var label[]    projNote  = array.new_label()
+clearProj() =>
+    while array.size(projLines) > 0
+        line.delete(array.pop(projLines))
+    while array.size(projPoly) > 0
+        polyline.delete(array.pop(projPoly))
+    while array.size(projNote) > 0
+        label.delete(array.pop(projNote))
+
+if showProj and barstate.islast and (qualified or previewZone) and not na(projSlope) and not na(atr) and not (hideProjOffSession and sessionEnded)
+    clearProj()
+    color projCol = projSlope >= 0 ? cBull : cBear
+    int fadeA = qualified ? 0 : 15
+    float minBody = 0.25 * atr
+    float wickLen = 0.35 * atr
+    // Uncertainty cone: two closed polygons (outer = 2 x band, inner = 1 x band), drawn first so candles sit on top.
+    chart.point[] ptsO = array.new<chart.point>()
+    chart.point[] ptsI = array.new<chart.point>()
+    for i = 0 to projBars
+        float yc = close + projSlope * i
+        float w1 = projBand * atr * math.sqrt(i)
+        array.push(ptsO, chart.point.from_index(bar_index + i, yc + 2.0 * w1))
+        array.push(ptsI, chart.point.from_index(bar_index + i, yc + w1))
+    for i = projBars to 0
+        float yc = close + projSlope * i
+        float w1 = projBand * atr * math.sqrt(i)
+        array.push(ptsO, chart.point.from_index(bar_index + i, yc - 2.0 * w1))
+        array.push(ptsI, chart.point.from_index(bar_index + i, yc - w1))
+    array.push(projPoly, polyline.new(ptsO, closed=true, xloc=xloc.bar_index, line_color=color.new(cGray, 55 + fadeA), fill_color=color.new(projCol, 94 + math.min(5, fadeA / 6)), line_width=2))
+    array.push(projPoly, polyline.new(ptsI, closed=true, xloc=xloc.bar_index, line_color=color.new(cGray, 35 + fadeA), fill_color=color.new(projCol, 88 + math.min(10, fadeA / 3)), line_width=2))
+    // Ghost candles: thin wick + thicker body, both translucent so they read as "not real".
+    for i = 1 to projBars
+        float yO = close + projSlope * (i - 1)
+        float yC = close + projSlope * i
+        float mid = (yO + yC) / 2
+        float bTop = math.max(math.max(yO, yC), mid + minBody / 2)
+        float bBot = math.min(math.min(yO, yC), mid - minBody / 2)
+        int xi = bar_index + i
+        array.push(projLines, line.new(xi, bTop + wickLen, xi, bBot - wickLen, xloc=xloc.bar_index, color=color.new(projCol, 25 + fadeA), width=2))
+        array.push(projLines, line.new(xi, bTop, xi, bBot, xloc=xloc.bar_index, color=color.new(projCol, 55 + fadeA), width=7))
+    array.push(projLines, line.new(bar_index, close, bar_index + projBars, close + projSlope * projBars, xloc=xloc.bar_index, color=color.new(projCol, 20 + fadeA), width=2, style=line.style_dashed))
+    float yEnd = close + projSlope * projBars
+    string pnote = "projection (" + str.tostring(projBars) + " bars) | extrapolation, not a forecast" + (sessionEnded ? " | next session: gap not modelled" : "") + (qualified ? "" : " | hypothetical")
+    array.push(projNote, label.new(bar_index + projBars, yEnd, pnote, style=label.style_label_left, size=size.normal, textcolor=f_txt(cGray), color=cGray))
+
+// -- PLOTS --
+plot(showAnalysisLine ? regBasis : na, "Trend line (linreg)", color=regBasis >= regBasis[1] ? color.new(cBull, 35) : color.new(cBear, 35), linewidth=2, display=display.all - display.price_scale - display.status_line)
+plot(showVWAP and not minimalOverlay ? vwap : na, "Session VWAP", color=color.new(cAccent, 40), linewidth=2, display=display.all - display.price_scale - display.status_line)
+plot(useAVWAP and not na(avwapVal) and not minimalOverlay ? avwapVal : na, "Anchored VWAP", color=color.new(cGray, 40), linewidth=2, display=display.all - display.price_scale - display.status_line)
+plot(not minimalOverlay ? emaF : na, "EMA Fast", color=color.new(cBull, 50), linewidth=2, display=display.all - display.price_scale - display.status_line)
+plot(not minimalOverlay ? emaS : na, "EMA Slow", color=color.new(cBear, 50), linewidth=2, display=display.all - display.price_scale - display.status_line)
+plot(not minimalOverlay ? ema200 : na, "EMA Long", color=color.new(cGray, 40), linewidth=2, display=display.all - display.price_scale - display.status_line)
+
+inTrade = vDir != 0
+plot(showLevels and inTrade and math.abs(sl - close) <= farMaxPx ? sl : na, "Stop", color=color.new(cBear, 0), style=plot.style_linebr, linewidth=2, display=display.all - display.price_scale - display.status_line)
+plot(showLevels and inTrade and math.abs(t1 - close) <= farMaxPx ? t1 : na, "Target 1", color=color.new(cBull, 0), style=plot.style_linebr, linewidth=2, display=display.all - display.price_scale - display.status_line)
+plot(showLevels and inTrade and math.abs(t2 - close) <= farMaxPx ? t2 : na, "Target 2", color=color.new(cBull, 0), style=plot.style_linebr, linewidth=2, display=display.all - display.price_scale - display.status_line)
+plot(showLevels and inTrade and math.abs(t3 - close) <= farMaxPx ? t3 : na, "Target 3", color=color.new(cBull, 0), style=plot.style_linebr, linewidth=2, display=display.all - display.price_scale - display.status_line)
+
+plotshape(longSig, title="Long signal", location=location.belowbar, style=shape.triangleup, color=color.rgb(0, 200, 83), size=size.large, display=display.pane)
+plotshape(shortSig, title="Short signal", location=location.abovebar, style=shape.triangledown, color=color.rgb(255, 23, 68), size=size.large, display=display.pane)
+bgcolor(showRegimeTint ? (isTrending ? color.new(cAccent, 94) : color.new(cGray, 95)) : na, title="Regime tint")
+if longSig and showSignalLabels
+    string pnL = patNameBull()
+    label.new(bar_index, low - atr * 0.6, "L " + str.tostring(scoreBull) + "%", style=label.style_label_up, textcolor=f_txt(cBull), color=cBull, size=size.normal, tooltip="LONG, score " + str.tostring(scoreBull) + "%" + (na(pnL) ? "" : " | " + pnL))
+if shortSig and showSignalLabels
+    string pnS = patNameBear()
+    label.new(bar_index, high + atr * 0.6, "S " + str.tostring(scoreBear) + "%", style=label.style_label_down, textcolor=f_txt(cBear), color=cBear, size=size.normal, tooltip="SHORT, score " + str.tostring(scoreBear) + "%" + (na(pnS) ? "" : " | " + pnS))
+
+// -- TRADE SIGNALS PANEL (last bar only) --
+// Layout: header chip | strength | layers | level table (Level, Price, R, vs entry) | status [+ cost, why, modules, hit-rate, legend]
+// Type scale in points (Pine tables accept an int point size): base 10/11/13, header +1, column headings and legend -2.
+int szBase  = panelScale == "Extra large (15 pt)" ? 17 : panelScale == "Normal (12 pt)" ? 14 : 15
+int szHead  = szBase + 1
+int szSmall = math.max(7, szBase - 2)
+int panelRows = panelDensity == "Compact" ? 10 : 15
+bool isBottom = str.startswith(tablePos, "Bottom")
+int totalRows = panelRows + (isBottom ? 1 : 0)
+var table tSignals = na
+if barstate.isfirst and showSignals and panelStyle == "Card (table)"
+    tSignals := table.new(sigPos, 2, totalRows, bgcolor=color.new(color.white, 100), border_width=1, border_color=tLine, frame_width=1, frame_color=tFrame)
+    table.merge_cells(tSignals, 0, 0, 1, 0)
+    table.merge_cells(tSignals, 0, 9, 1, 9)
+    if panelDensity != "Compact"
+        table.merge_cells(tSignals, 0, 14, 1, 14)
+    // Transparent clearance row under a bottom-positioned panel, so the TradingView logo never covers real content.
+    if isBottom
+        table.merge_cells(tSignals, 0, panelRows, 1, panelRows)
+        table.cell(tSignals, 0, panelRows, "", bgcolor=color.new(color.white, 100), height=logoClear, text_size=size.tiny)
+
+var table tMini = na
+if barstate.isfirst and showSignals and panelStyle == "Minimal"
+    tMini := table.new(sigPos, 1, 3 + (isBottom ? 1 : 0), bgcolor=color.new(color.white, 100), border_width=1, border_color=tLine, frame_width=1, frame_color=tFrame)
+    if isBottom
+        table.cell(tMini, 0, 3, "", bgcolor=color.new(color.white, 100), height=logoClear, text_size=size.tiny)
+
+fmtLvl(float v, bool live) => na(v) ? "-" : (live ? "" : "~") + str.tostring(v, format.mintick)
+f_tag(bool on, int v, string nm, int dir) => (on and v == dir) ? nm + " " : ""
+f_pct(int k, int n) => n > 0 ? str.tostring(100.0 * k / n, "#") + "%" : "-"
+pad(string t) => " " + t + " "
+f_bar(int pct) =>
+    int n = math.max(0, math.min(10, math.round(pct / 10.0)))
+    string out = ""
+    for i = 1 to 10
+        out += i <= n ? "█" : "░"
+    out
+
+// Left-pad a string with spaces to width w. In a monospace font this aligns numeric columns exactly.
+padL(string t, int w) =>
+    string out = t
+    int n = w - str.length(t)
+    if n > 0
+        for i = 1 to n
+            out := " " + out
+    out
+
+// One cell: color, size, alignment, optional monospace (numbers), optional bold, hover tooltip.
+cellT(int c, int r, string txt, color tc, color bg, int sz, string al, bool mono, bool bold, string tip) =>
+    table.cell(tSignals, c, r, txt, text_color=tc, bgcolor=bg, text_size=sz, text_halign=al, text_font_family=(mono or monoAll) ? font.family_monospace : font.family_default, text_formatting=bold ? text.format_bold : text.format_none, tooltip=tip)
+
+// Label on the left (muted), value merged across the other three columns.
+kv(int r, string k, string v, color vc, bool bold, bool mono, string tip) =>
+    color bg = r % 2 == 0 ? tBg : tZebra
+    cellT(0, r, pad(k), tMuted, bg, szBase, text.align_left, false, false, tip)
+    cellT(1, r, pad(v), vc, bg, szBase, text.align_left, mono, bold, tip)
+
+// Level row: colored label on the left; Price / R / vs-entry are ONE monospace string padded to fixed widths.
+lvlRow(int r, string k, color kc, string price, string rr, string pct, string tip) =>
+    color bg = r % 2 == 0 ? tBg : tZebra
+    cellT(0, r, pad(k), kc, bg, szBase, text.align_left, false, true, tip)
+    cellT(1, r, pad(padL(price, 9) + "   " + padL(rr, 5) + "   " + padL(pct, 8)), tFg, bg, szBase, text.align_left, true, true, tip)
+
+drawSignals() =>
+    bool live = vDir != 0
+    bool pend = vPend != 0
+    bool biasLong = live ? vDir > 0 : pend ? vPend > 0 : bullScore >= bearScore
+    int sc = biasLong ? scoreBull : scoreBear
+    int ly = biasLong ? layersBull : layersBear
+    color sideCol = biasLong ? cBull : cBear
+    string sideTxt = biasLong ? "LONG" : "SHORT"
+    // One vocabulary everywhere: NO TRADE (grey) -> WATCH (amber) -> SETUP (green/red) -> ACTIVE (green/red).
+    int stt = tradeState
+    color stCol = stt >= 2 ? sideCol : stt == 1 ? cWarn : cGray
+    string decision = stt == 3 ? "ACTIVE · " + sideTxt + " (virtual)" : stt == 2 ? "SETUP · " + sideTxt + (pend ? " · entry at next open" : " signal") : stt == 1 ? "WATCH · bias " + sideTxt : "NO TRADE"
+    string why = ""
+    if biasLong
+        why := (tV > 0 ? "Trend " : "") + (mV > 0 ? "Mom " : "") + (rV > 0 ? "ROC " : "") + (vV > 0 ? "Vol " : "") + (sV > 0 ? "Struct " : "") + (sqV > 0 ? "Squeeze " : "") + (vwV > 0 ? "VWAP " : "") + (pV > 0 ? "Pattern " : "") + (mrV > 0 ? "MeanRev " : "") + (orbV > 0 ? "ORB" : "")
+    else
+        why := (tV < 0 ? "Trend " : "") + (mV < 0 ? "Mom " : "") + (rV < 0 ? "ROC " : "") + (vV < 0 ? "Vol " : "") + (sV < 0 ? "Struct " : "") + (sqV < 0 ? "Squeeze " : "") + (vwV < 0 ? "VWAP " : "") + (pV < 0 ? "Pattern " : "") + (mrV < 0 ? "MeanRev " : "") + (orbV < 0 ? "ORB" : "")
+    why := why == "" ? "-" : why
+    int dirS = biasLong ? 1 : -1
+    string mods = f_tag(useZfade, mZfade, "Zfade", dirS) + f_tag(useRSI2, mRSI2, "RSI2", dirS) + f_tag(useBBrev, mBBrev, "BBrev", dirS) + f_tag(useVWrev, mVWrev, "VWAPrev", dirS) + f_tag(useDip, mDip, "Dip", dirS) + f_tag(useFibPB, mFibPB, "FibPB", dirS) + f_tag(useSRF, mSRF, "SRflip", dirS) + f_tag(useGap, mGap, "Gap", dirS) + f_tag(useVWT, mVWT, "VWAPtrend", dirS) + f_tag(useSweep, mSweep, "Sweep", dirS) + f_tag(useCHoCH, mCHoCH, "CHoCH", dirS)
+    mods := (not modsOn or mods == "") ? "-" : mods
+    float oneR = (not na(pEntry) and not na(pSL)) ? math.abs(pEntry - pSL) : na
+    float oneRpct = (oneR > 0 and pEntry > 0) ? oneR / pEntry * 100.0 : na
+    float costR = (oneR > 0) ? (costPct / 100.0 * pEntry) / oneR : na
+    bool costHigh = costR > maxCostR
+    string costTxt = na(oneR) ? "-" : "1R = " + str.tostring(oneR, "#.##") + " (" + str.tostring(oneRpct, "#.##") + "%) · cost ~" + str.tostring(costR, "#.##") + "R" + (costHigh ? " · HIGH" : "")
+    // Status says what is missing without repeating STRENGTH / LAYERS; a high cost is appended so Compact still shows it.
+    string blocker = not warmupOK ? "warming up" : not inSession ? "outside session" : avoidWin ? "open/close avoid window" : not todOK ? "outside time windows" : live ? "virtual trade open" : pend ? "entry pending" : not cooldownOK ? "cooldown" : sigToday >= maxSignalsDay ? "daily signal cap" : pauseSignals ? "paused" : ly < minLayers ? "needs " + str.tostring(minLayers - ly) + " more layer(s)" : sc < minScore ? "needs +" + str.tostring(minScore - sc) + " pts of strength" : "ready · conditions met"
+    string statusTxt = blocker + (costHigh ? " · cost ~" + str.tostring(costR, "#.##") + "R (high)" : "")
+    // Below the minimum sample the hit-rate is raw counts, never a percentage.
+    string hit = nTr == 0 ? "no virtual trades yet" : nTr < minSample ? "T1 " + str.tostring(nT1) + "/" + str.tostring(nTr) + " · T2 " + str.tostring(nT2) + "/" + str.tostring(nTr) + " · T3 " + str.tostring(nT3) + "/" + str.tostring(nTr) + " · too few to judge (need " + str.tostring(minSample) + ")" : "T1 " + f_pct(nT1, nTr) + " · T2 " + f_pct(nT2, nTr) + " · T3 " + f_pct(nT3, nTr) + " · n=" + str.tostring(nTr)
+    bool far2 = not na(pT2) and math.abs(pT2 - close) > farMaxPx
+    bool far3 = not na(pT3) and math.abs(pT3 - close) > farMaxPx
+    if panelStyle == "Card (table)"
+        bool ok = str.startswith(blocker, "ready") and not costHigh
+        color chipBg = ok ? sideCol : cWarn
+        color barCol = stt >= 2 ? sideCol : stt == 1 ? cWarn : tMuted
+        // Row 0: state chip + regime.
+        cellT(0, 0, pad(decision + "   |   " + (isTrending ? "TREND" : "RANGE")), f_txt(stCol), stCol, szHead, text.align_left, false, true, "State: NO TRADE > WATCH > SETUP > ACTIVE")
+        // Rows 1-2: strength bar and layers.
+        kv(1, "Strength", f_bar(sc) + "  " + str.tostring(sc) + "% / " + str.tostring(minScore) + "%", barCol, true, true, "Share of layer weight that agrees. A heuristic agreement score, not a probability of winning.")
+        kv(2, "Layers", str.tostring(ly) + " of " + str.tostring(minLayers) + " needed  (" + str.tostring(layersMax) + " active)", ly >= minLayers ? sideCol : tFg, false, false, "Layers voting in the bias direction vs the minimum required.")
+        // Row 3: column heading (smaller, muted) in the same monospace grid as the level rows.
+        cellT(0, 3, pad("Level"), tMuted, tZebra, szSmall, text.align_left, false, false, "")
+        cellT(1, 3, pad(padL("Price", 9) + "   " + padL("R", 5) + "   " + padL("vs entry", 8)), tMuted, tZebra, szSmall, text.align_left, true, false, "R = multiples of the stop distance; vs entry = percent of price")
+        // Rows 4-8: levels.
+        lvlRow(4, live ? "Entry" : "Entry ~", cAccent, fmtLvl(pEntry, live), "-", "-", live ? "Virtual fill at the next bar's open" : "Hypothetical: current close")
+        lvlRow(5, "Stop", cBear, fmtLvl(pSL, live), "-1R", f_pctDist(pSL), "Stop distance (1R)")
+        lvlRow(6, "T1", cBull, fmtLvl(pT1, live), str.tostring(t1R, "#.##") + "R", f_pctDist(pT1), "Target 1")
+        lvlRow(7, "T2", cBull, fmtLvl(pT2, live), str.tostring(t2R, "#.##") + "R", far2 ? "far" : f_pctDist(pT2), far2 ? "Farther than the distance filter: not drawn on the chart" : "Target 2")
+        lvlRow(8, "T3", cBull, fmtLvl(pT3, live), str.tostring(t3R, "#.##") + "R", far3 ? "far" : f_pctDist(pT3), far3 ? "Farther than the distance filter: not drawn on the chart" : "Target 3")
+        // Row 9: status as a colored chip with auto-contrast text (green/red = ready, amber = something missing).
+        cellT(0, 9, pad(statusTxt), f_txt(chipBg), chipBg, szBase, text.align_left, false, true, "What is missing before a setup qualifies")
+        if panelDensity != "Compact"
+            kv(10, "Cost", costTxt, costHigh ? cWarn : tFg, costHigh, true, "Estimated round-trip cost as a share of 1R (an estimate, set in Presets & Costs)")
+            kv(11, "Why", why, tFg, false, false, "Layers agreeing with the bias")
+            kv(12, "Modules", mods, tFg, false, false, "Strategy modules agreeing with the bias")
+            kv(13, "Hit rate", hit, nTr >= minSample ? tFg : cWarn, false, false, "Historical, in-sample, virtual trades without costs. Not a forecast.")
+            cellT(0, 14, pad("▲▼ signal  ·  dashed stop  ·  dotted targets  ·  faint fill = hypothetical  ·  orange D = TradingView dividend marker"), tMuted, tBg, szSmall, text.align_left, false, false, "")
+
+    else
+        // Minimal: three short lines on a lightly translucent background, no grid and no repeated numbers.
+        color mb = color.new(chart.bg_color, 14)
+        string levelsTip = "Entry " + fmtLvl(pEntry, live) + " | Stop " + fmtLvl(pSL, live) + " " + f_pctDist(pSL) + " | T1 " + fmtLvl(pT1, live) + " " + f_pctDist(pT1) + " | T2 " + fmtLvl(pT2, live) + " " + f_pctDist(pT2) + " | T3 " + fmtLvl(pT3, live) + " " + f_pctDist(pT3)
+        table.cell(tMini, 0, 0, pad(decision + "  |  " + (isTrending ? "TREND" : "RANGE")), text_color=f_txt(stCol), bgcolor=stCol, text_size=szHead, text_halign=text.align_left, text_formatting=text.format_bold, tooltip=levelsTip)
+        table.cell(tMini, 0, 1, pad("Strength " + str.tostring(sc) + "% of " + str.tostring(minScore) + "%   ·   Layers " + str.tostring(ly) + "/" + str.tostring(minLayers)), text_color=stt >= 2 ? sideCol : tFg, bgcolor=mb, text_size=szBase, text_halign=text.align_left, tooltip="Strength is an agreement score, not a probability of winning.")
+        table.cell(tMini, 0, 2, pad(statusTxt), text_color=str.startswith(blocker, "ready") and not costHigh ? sideCol : cWarn, bgcolor=mb, text_size=szBase, text_halign=text.align_left, tooltip="What is missing before a setup qualifies")
+// ============================================================================
+// DASHBOARD (panel style "Dashboard"): Table 1 summary | Table 2 evidence ledger | Table 3 scoreboard
+// Everything is rendered on the last bar only. Nothing is invented: a value that cannot be computed shows "n/a".
+// ============================================================================
+VERSION_TXT = "v5.0.2"
+f_pos(string s) => s == "Bottom right" ? position.bottom_right : s == "Top left" ? position.top_left : s == "Top right" ? position.top_right : position.bottom_left
+padR(string t, int w) =>
+    string out = t
+    int n = w - str.length(t)
+    if n > 0
+        for i = 1 to n
+            out := out + " "
+    out
+
+bool dbC = dbMode == "Compact"
+bool dbD = dbMode == "Detailed"
+int dbBase  = dbSizePt + 2
+int dbHead  = dbBase + 2
+int dbSmall = math.max(10, dbBase - 2)
+
+// Table 1 row map (a row index of -1 means "not shown in this mode").
+int rState  = 1
+int rBias   = 2
+int rRegime = dbC ? -1 : 3
+int rEntry  = dbC ? -1 : 4
+int rStop   = dbC ? 3 : 5
+int rRisk   = dbC ? -1 : 6
+int rHead   = dbC ? 4 : 7
+int rT1     = rHead + 1
+int rT2     = rHead + 2
+int rT3     = rHead + 3
+int rRR     = dbC ? -1 : rT3 + 1
+int rSize   = dbD ? rRR + 1 : -1
+int rCtx    = dbD ? rSize + 1 : -1
+int rFoot   = dbD ? rCtx + 3 : (dbC ? rT3 + 1 : rRR + 1)
+int nRows1  = rFoot + 1
+
+bool dbOn  = showSignals and panelStyle == "Dashboard"
+bool ledOn = dbOn and showLedger and not dbC
+bool proOn = showSignals and panelStyle == "Product UI"
+bool scrOn = (dbOn or proOn) and showScore
+bool isB1 = str.startswith(pos1In, "Bottom")
+bool isB2 = str.startswith(pos2In, "Bottom")
+bool isB3 = str.startswith(pos3In, "Bottom")
+int ledRows = ledgerN + 7
+
+var table tDash = na
+var table tLed = na
+var table tScr = na
+if barstate.isfirst and dbOn
+    tDash := table.new(f_pos(pos1In), 3, nRows1 + (isB1 ? 1 : 0), bgcolor=color.new(color.white, 100), border_width=1, border_color=tLine, frame_width=1, frame_color=tFrame)
+    table.merge_cells(tDash, 0, 0, 2, 0)
+    table.merge_cells(tDash, 0, rFoot, 2, rFoot)
+    for r = 1 to rFoot - 1
+        if r != rHead and r != rT1 and r != rT2 and r != rT3
+            table.merge_cells(tDash, 1, r, 2, r)
+    if isB1
+        table.merge_cells(tDash, 0, nRows1, 2, nRows1)
+        table.cell(tDash, 0, nRows1, "", bgcolor=color.new(color.white, 100), height=logoClear, text_size=size.tiny)
+if barstate.isfirst and ledOn
+    tLed := table.new(f_pos(pos2In), 2, ledRows + (isB2 ? 1 : 0), bgcolor=color.new(color.white, 100), border_width=1, border_color=tLine, frame_width=1, frame_color=tFrame)
+    table.merge_cells(tLed, 0, 0, 1, 0)
+    table.merge_cells(tLed, 0, ledgerN + 2, 1, ledgerN + 2)
+    table.merge_cells(tLed, 0, ledgerN + 3, 1, ledgerN + 3)
+    if isB2
+        table.merge_cells(tLed, 0, ledRows, 1, ledRows)
+        table.cell(tLed, 0, ledRows, "", bgcolor=color.new(color.white, 100), height=logoClear, text_size=size.tiny)
+if barstate.isfirst and scrOn
+    tScr := table.new(f_pos(pos3In), 8, 5 + (isB3 ? 1 : 0), bgcolor=color.new(color.white, 100), border_width=1, border_color=tLine, frame_width=1, frame_color=tFrame)
+    for r = 1 to 4
+        table.merge_cells(tScr, 0, r, 7, r)
+    if isB3
+        table.merge_cells(tScr, 0, 5, 7, 5)
+        table.cell(tScr, 0, 5, "", bgcolor=color.new(color.white, 100), height=logoClear, text_size=size.tiny)
+
+// One cell on any table: color, size, alignment, monospace, bold, tooltip.
+dcell(table t, int c, int r, string txt, color tc, color bg, int sz, string al, bool mono, bool bold, string tip) =>
+    table.cell(t, c, r, txt, text_color=tc, bgcolor=bg, text_size=sz, text_halign=al, text_font_family=(mono or monoAll) ? font.family_monospace : font.family_default, text_formatting=bold ? text.format_bold : text.format_none, tooltip=tip)
+
+// Table 1 row: muted label, value merged across the other two columns. Ignored when r < 0.
+kvDb(int r, string k, string v, color vc, bool bold, bool mono, string tip) =>
+    if r >= 0
+        bool isWarn = vc == cWarn
+        color rowBg = r % 2 == 0 ? tBg : tZebra
+        color kc = k == "Entry" ? cAccent : k == "Stop" ? cBear : tMuted
+        dcell(tDash, 0, r, pad(k), kc, rowBg, dbBase, text.align_left, false, k == "Entry" or k == "Stop", tip)
+        dcell(tDash, 1, r, pad(v), isWarn ? f_txt(cWarn) : vc, isWarn ? cWarn : rowBg, dbBase, text.align_left, mono, bold or isWarn, tip)
+
+f_wilson(int h, int n) =>
+    string out = "n/a"
+    if n > 0
+        float z = 1.96
+        float p = h / float(n)
+        float den = 1.0 + z * z / n
+        float centre = (p + z * z / (2.0 * n)) / den
+        float half = z * math.sqrt(p * (1.0 - p) / n + z * z / (4.0 * n * n)) / den
+        out := str.tostring((centre - half) * 100.0, "#") + "% to " + str.tostring((centre + half) * 100.0, "#") + "%"
+    out
+
+f_vcolSc(int v) => v > 0 ? cBull : v < 0 ? cBear : tMuted
+f_vword(int v) => v > 0 ? "▲ bull" : v < 0 ? "▼ bear" : "● neutral"
+f_arrow(float x, bool ok) => not ok ? "n/a" : na(x) ? "..." : x > 0 ? "▲" : x < 0 ? "▼" : "●"
+
+// Per-target strings: distance, estimated bars, Confidence A, Confidence B. Returns [dist, bars, aTxt, bTxt, dATR].
+f_tgt(float p, int h, int nS, int sc, float regF) =>
+    float dPts = p - pEntry
+    float dAtr = atr > 0 ? math.abs(dPts) / atr : na
+    string dTxt = (dPts >= 0 ? "+" : "") + str.tostring(dPts, format.mintick) + " " + f_pctDist(p)
+    string bars = na(dAtr) ? "n/a" : "~" + str.tostring(math.max(1, math.round(dAtr * dAtr)))
+    float a = na(dAtr) ? na : sc * math.exp(-lambdaA * dAtr) * regF
+    string aTxt = na(a) ? "A n/a" : "A " + str.tostring(math.round(a))
+    string bTxt = nS == 0 ? "n/a (no similar trades)" : nS < minSample ? str.tostring(h) + "/" + str.tostring(nS) + "  too few samples" : str.tostring(100.0 * h / nS, "#") + "%  (n=" + str.tostring(nS) + ")"
+    [dTxt, bars, aTxt, bTxt, dAtr]
+
+// ---- small shared helpers (each captures only a handful of outer values: Pine caps one function at 254) ----
+f_core() =>
+    bool live = vDir != 0
+    bool pend = vPend != 0
+    bool biasLong = live ? vDir > 0 : pend ? vPend > 0 : bullScore >= bearScore
+    int sc = biasLong ? scoreBull : scoreBear
+    int ly = biasLong ? layersBull : layersBear
+    [live, pend, biasLong, sc, ly]
+
+f_state(bool pend, bool biasLong) =>
+    color sideCol = biasLong ? cBull : cBear
+    string sideTxt = biasLong ? "LONG" : "SHORT"
+    int stt = tradeState
+    color stCol = stt >= 2 ? sideCol : stt == 1 ? cWarn : cGray
+    string stName = stt == 3 ? "ACTIVE · " + sideTxt + " (virtual)" : stt == 2 ? "SETUP · " + sideTxt + (pend ? " · entry at next open" : " signal") : stt == 1 ? "WATCH · bias " + sideTxt + " building" : "NO TRADE"
+    [stt, stCol, stName, sideCol]
+
+f_volTxt() => na(atrRank) ? "n/a" : atrRank > 80 ? "HIGH" : atrRank < 20 ? "LOW" : "NORMAL"
+
+f_regF(bool biasLong) =>
+    bool aligned = isTrending and ((biasLong and emaF > emaS) or (not biasLong and emaF < emaS))
+    aligned ? regAligned : not isTrending ? regRange : regCounter
+
+f_blocker(bool live, bool pend, int ly, int sc) =>
+    not warmupOK ? "warming up" : not inSession ? "outside session" : avoidWin ? "open/close avoid window" : not todOK ? "outside time windows" : live ? "virtual trade open" : pend ? "entry pending" : not cooldownOK ? "cooldown" : sigToday >= maxSignalsDay ? "daily signal cap" : pauseSignals ? "paused" : ly < minLayers ? "needs " + str.tostring(minLayers - ly) + " more layer(s)" : sc < minScore ? "needs +" + str.tostring(minScore - sc) + " pts of strength" : "ready · conditions met"
+
+// Confidence B inputs: similar past virtual trades (same direction and regime, entry strength within the band).
+f_stats(int biasDir, int regNow, int sc) =>
+    int nS = 0
+    int h1 = 0
+    int h2 = 0
+    int h3 = 0
+    if array.size(tDir) > 0
+        for i = 0 to array.size(tDir) - 1
+            if array.get(tDir, i) == biasDir and array.get(tReg, i) == regNow and math.abs(array.get(tSc, i) - sc) <= simBand
+                nS += 1
+                h1 += array.get(tH1, i)
+                h2 += array.get(tH2, i)
+                h3 += array.get(tH3, i)
+    [nS, h1, h2, h3]
+
+f_swTip(float tgt) =>
+    string out = "No confirmed swing within 1 ATR of this target."
+    if not na(lastPH) and math.abs(lastPH - tgt) <= atr
+        out := "Nearest confirmed swing high " + str.tostring(lastPH, format.mintick) + " is within 1 ATR of this target."
+    if not na(lastPL) and math.abs(lastPL - tgt) <= atr
+        out := "Nearest confirmed swing low " + str.tostring(lastPL, format.mintick) + " is within 1 ATR of this target."
+    out
+
+// Three market-context lines (Detailed mode).
+f_ctx() =>
+    float dayChg = (not na(dayOpen) and dayOpen > 0) ? (close - dayOpen) / dayOpen * 100.0 : na
+    float rngPos = (not na(dayHi) and dayHi > dayLo) ? (close - dayLo) / (dayHi - dayLo) * 100.0 : na
+    float vwRel = (not na(vwap) and vwap > 0) ? (close - vwap) / vwap * 100.0 : na
+    string orbTxt = not orbDone ? "forming" : close > orbHi ? "above" : close < orbLo ? "below" : "inside"
+    string resTxt = (not na(lastPH) and lastPH > close) ? str.tostring(lastPH, format.mintick) + " (" + str.tostring((lastPH - close) / atr, "#.#") + " ATR)" : "n/a"
+    string supTxt = (not na(lastPL) and lastPL < close) ? str.tostring(lastPL, format.mintick) + " (" + str.tostring((close - lastPL) / atr, "#.#") + " ATR)" : "n/a"
+    string l1 = "Last " + str.tostring(close, format.mintick) + " (" + (dayChg >= 0 ? "+" : "") + str.tostring(dayChg, "#.##") + "%) · range " + str.tostring(rngPos, "#") + "% · VWAP " + (vwRel >= 0 ? "+" : "") + str.tostring(vwRel, "#.##") + "% · RVOL " + (hasVol and not na(rvol) ? str.tostring(rvol, "#.#") : "n/a")
+    string l2 = "Support " + supTxt + " · Resist " + resTxt
+    string l3 = "H " + str.tostring(dayHi, format.mintick) + "  L " + str.tostring(dayLo, format.mintick) + " · OR " + (orbDone ? str.tostring(orbHi, format.mintick) + "/" + str.tostring(orbLo, format.mintick) : "n/a") + " " + orbTxt
+    [l1, l2, l3]
+
+// Plain-language rule for each of the 21 evidence signals (the only place those inputs are read).
+f_rules() =>
+    string[] r = array.from("EMA fast > slow > long, long-EMA slope in the vote direction, price vs the HTF EMA when the filter is on", "ADX at or above " + str.tostring(adxGate) + ", and RSI zone (" + str.tostring(rsiBull) + "/" + str.tostring(rsiBear) + ") plus MACD vs signal agree", "Rate of change beyond +/-" + str.tostring(rocThresh) + "%", "Relative volume at or above " + str.tostring(rvolMin) + " with a volume spike, direction from price vs the fast EMA", "Close beyond the last confirmed swing (BOS), or a fair-value gap of at least " + str.tostring(fvgMinATR) + " ATR", "Bollinger bands moving out of the Keltner channel; direction from price vs the basis", "Close beyond VWAP by " + str.tostring(vwapDevThresh) + " standard deviations", "Candlestick rules: engulfing, pin bar, morning or evening star", "Close beyond the opening range after it completes", "Z-score beyond +/-" + str.tostring(zThresh) + " (ranging regime only)", "RSI(2) below " + str.tostring(rsi2Low) + " or above " + str.tostring(rsi2High) + ", with the long-EMA trend", "Close outside the Bollinger band (ranging regime only)", "Close more than " + str.tostring(vwRevK) + " standard deviations from VWAP (ranging regime only)", "Pullback in an EMA-ordered trend with RSI below " + str.tostring(dipRsi) + " or price under the fast EMA, then a turn candle", "Retracement of the last confirmed swing leg between " + str.tostring(fibLo) + " and " + str.tostring(fibHi) + ", then a turn candle", "Retest of a broken swing level within " + str.tostring(flipAge) + " bars", "Gap of at least " + str.tostring(gapMinATR) + " ATR; mode: " + gapMode, "Price on one side of VWAP with VWAP sloping the same way over " + str.tostring(vwSlope) + " bars", "Wick beyond the last confirmed swing that closes back inside", "First break of structure against the prevailing EMA trend", "Price vs the previous completed HTF EMA (informational; already inside Trend)")
+    r
+
+// ============================================================ TABLE 1: SUMMARY (four small drawing functions)
+drawT1Head() =>
+    [live, pend, biasLong, sc, ly] = f_core()
+    [stt, stCol, stName, sideCol] = f_state(pend, biasLong)
+    bool noBias = bullScore == 0 and bearScore == 0
+    string biasWord = noBias ? "NEUTRAL" : biasLong ? "BULLISH" : "BEARISH"
+    string biasArrow = noBias ? "●" : biasLong ? "▲" : "▼"
+    int net = biasLong ? layersBull - layersBear : layersBear - layersBull
+    string barTxt = barstate.isconfirmed ? "bar closed" : "bar forming"
+    float tfMin = timeframe.in_seconds() / 60.0
+    float ageMin = (timenow - time_close) / 60000.0
+    string lastBarTxt = str.format_time(time_close, "dd MMM HH:mm", syminfo.timezone)
+    // Market state: only claim OPEN when bars are arriving. Pine cannot read the exchange delay flag, so a lag is an ESTIMATE.
+    string mkt = not session.ismarket ? (session.ispremarket ? "PRE-MARKET" : session.ispostmarket ? "POST-MARKET" : "MARKET CLOSED") : ageMin > 60.0 ? "NO RECENT BARS (last " + lastBarTxt + ")" : ageMin > 2.0 * tfMin ? "MARKET OPEN · feed ~" + str.tostring(math.round(ageMin)) + " min behind (estimate)" : "MARKET OPEN"
+    string hdr = syminfo.ticker + " · " + syminfo.prefix + " · " + timeframe.period + " · " + mkt + " · " + barTxt
+    dcell(tDash, 0, 0, pad(hdr), tFg, tHead, dbBase, text.align_left, false, true, "Symbol · exchange · timeframe · market status · bar state. The feed-lag note is an estimate (Pine cannot read the exchange delay flag).")
+    dcell(tDash, 0, rState, pad("State"), tMuted, tBg, dbBase, text.align_left, false, false, "NO TRADE > WATCH > SETUP > ACTIVE. The chart's zone and projection fade until SETUP or ACTIVE.")
+    dcell(tDash, 1, rState, pad(stName), f_txt(stCol), stCol, dbHead, text.align_left, false, true, "State machine: NO TRADE (grey), WATCH (amber), SETUP and ACTIVE (green long, red short).")
+    kvDb(rBias, "Bias", biasArrow + " " + biasWord + "   net " + (net >= 0 ? "+" : "") + str.tostring(net) + " of " + str.tostring(layersMax) + "   " + f_bar(sc) + " " + str.tostring(sc) + "% vs " + str.tostring(minScore) + "% needed", tFg, true, true, "Net = layers voting with the bias minus layers voting against it, of the active layers. Strength is a weighted agreement score, not a probability.")
+
+drawT1Risk() =>
+    [live, pend, biasLong, sc, ly] = f_core()
+    float zLo = pEntry - zoneHalf * atr
+    float zHi = pEntry + zoneHalf * atr
+    float oneR = (not na(pEntry) and not na(pSL)) ? math.abs(pEntry - pSL) : na
+    float oneRpct = (oneR > 0 and pEntry > 0) ? oneR / pEntry * 100.0 : na
+    float ticks = (oneR > 0 and syminfo.mintick > 0) ? oneR / syminfo.mintick : na
+    float costR = (oneR > 0) ? (costPct / 100.0 * pEntry) / oneR : na
+    bool costHigh = costR > maxCostR
+    bool tickWarn = ticks < minTicks
+    float inval = biasLong ? ((not na(lastPL) and lastPL < close) ? lastPL : na) : ((not na(lastPH) and lastPH > close) ? lastPH : na)
+    string regTxt = squeeze ? "Squeeze" : isTrending ? (emaF > emaS ? "Trend up" : "Trend down") : "Range"
+    float atrPct = close > 0 ? atr / close * 100.0 : na
+    kvDb(rRegime, "Regime", regTxt + " · volatility " + f_volTxt() + " · ATR " + str.tostring(atr, format.mintick) + " (" + str.tostring(atrPct, "#.##") + "% of price)", tFg, false, false, "Regime from ADX and EMA order; squeeze = Bollinger inside Keltner. Volatility state = ATR% percentile over the last 100 bars (above 80 high, below 20 low).")
+    kvDb(rEntry, "Entry", "zone " + str.tostring(zLo, format.mintick) + " - " + str.tostring(zHi, format.mintick) + (live ? "   virtual fill " + str.tostring(pEntry, format.mintick) : "   hypothetical, at the current close"), tFg, true, true, "Entry zone = reference price +/- " + str.tostring(zoneHalf, "#.##") + " ATR. The virtual trade enters at the next bar's open.")
+    kvDb(rStop, "Stop", fmtLvl(pSL, live) + "  " + (pSL >= pEntry ? "+" : "") + str.tostring(pSL - pEntry, format.mintick) + " " + f_pctDist(pSL) + "   invalidation " + (na(inval) ? "n/a (no swing on that side)" : str.tostring(inval, format.mintick)), tFg, true, true, "Stop = ATR-based. Invalidation = the last confirmed swing on the other side of price, if one exists.")
+    kvDb(rRisk, "Risk", "1R = " + str.tostring(oneR, format.mintick) + " pts (" + str.tostring(oneRpct, "#.##") + "%) · " + str.tostring(ticks, "#") + " ticks" + (tickWarn ? " (below " + str.tostring(minTicks) + ")" : "") + " · cost ~" + str.tostring(costR, "#.##") + "R" + (costHigh ? " HIGH" : ""), (costHigh or tickWarn) ? cWarn : tFg, costHigh or tickWarn, true, "Cost is your ESTIMATE (" + str.tostring(costPct, "#.##") + "% round trip) divided by 1R. Warning when 1R is under " + str.tostring(minTicks) + " ticks.")
+
+drawT1Targets() =>
+    [live, pend, biasLong, sc, ly] = f_core()
+    int biasDir = biasLong ? 1 : -1
+    float regF = f_regF(biasLong)
+    [nS, h1, h2, h3] = f_stats(biasDir, isTrending ? 1 : 0, sc)
+    [d1, b1, a1, bt1, da1] = f_tgt(pT1, h1, nS, sc, regF)
+    [d2, b2, a2, bt2, da2] = f_tgt(pT2, h2, nS, sc, regF)
+    [d3, b3, a3, bt3, da3] = f_tgt(pT3, h3, nS, sc, regF)
+    bool bOk = nS >= minSample
+    string hMid = dbC ? padL("Price", 9) + "  " + padL("R", 5) + "  " + padL("Conf A", 7) : dbD ? padL("Price", 9) + "  " + padL("Dist (pts, %)", 18) + "  " + padL("R", 5) + "  " + padR("Source", 9) + padL("Bars", 5) + "  " + padL("Conf A", 7) : padL("Price", 9) + "  " + padL("Dist (pts, %)", 18) + "  " + padL("R", 5) + padL("Bars", 5) + "  " + padL("Conf A", 7)
+    dcell(tDash, 0, rHead, pad("Target"), tMuted, tHead, dbBase, text.align_left, false, false, "")
+    dcell(tDash, 1, rHead, pad(hMid), tMuted, tHead, dbBase, text.align_left, true, false, "R = multiples of the stop distance. Bars = random-walk ESTIMATE (distance in ATR squared). Conf A = relative score, not a probability.")
+    dcell(tDash, 2, rHead, pad("Conf B (n)"), tMuted, tHead, dbBase, text.align_left, false, false, "Historical hit-rate of similar past virtual trades. Raw counts below the minimum sample.")
+    string rm1 = dbC ? padL(fmtLvl(pT1, live), 9) + "  " + padL(str.tostring(t1R, "#.##") + "R", 5) + "  " + padL(a1, 7) : dbD ? padL(fmtLvl(pT1, live), 9) + "  " + padL(d1, 18) + "  " + padL(str.tostring(t1R, "#.##") + "R", 5) + "  " + padR("ATR x" + str.tostring(t1R, "#.#"), 9) + padL(b1, 5) + "  " + padL(a1, 7) : padL(fmtLvl(pT1, live), 9) + "  " + padL(d1, 18) + "  " + padL(str.tostring(t1R, "#.##") + "R", 5) + padL(b1, 5) + "  " + padL(a1, 7)
+    string rm2 = dbC ? padL(fmtLvl(pT2, live), 9) + "  " + padL(str.tostring(t2R, "#.##") + "R", 5) + "  " + padL(a2, 7) : dbD ? padL(fmtLvl(pT2, live), 9) + "  " + padL(d2, 18) + "  " + padL(str.tostring(t2R, "#.##") + "R", 5) + "  " + padR("ATR x" + str.tostring(t2R, "#.#"), 9) + padL(b2, 5) + "  " + padL(a2, 7) : padL(fmtLvl(pT2, live), 9) + "  " + padL(d2, 18) + "  " + padL(str.tostring(t2R, "#.##") + "R", 5) + padL(b2, 5) + "  " + padL(a2, 7)
+    string rm3 = dbC ? padL(fmtLvl(pT3, live), 9) + "  " + padL(str.tostring(t3R, "#.##") + "R", 5) + "  " + padL(a3, 7) : dbD ? padL(fmtLvl(pT3, live), 9) + "  " + padL(d3, 18) + "  " + padL(str.tostring(t3R, "#.##") + "R", 5) + "  " + padR("ATR x" + str.tostring(t3R, "#.#"), 9) + padL(b3, 5) + "  " + padL(a3, 7) : padL(fmtLvl(pT3, live), 9) + "  " + padL(d3, 18) + "  " + padL(str.tostring(t3R, "#.##") + "R", 5) + padL(b3, 5) + "  " + padL(a3, 7)
+    string bTipBase = "Confidence B = how often SIMILAR past virtual trades on this chart (same direction and regime, entry strength within +/-" + str.tostring(simBand) + " points) reached the target before the stop. In-sample, entry at next open, stop counted first, no costs. Similar trades found: " + str.tostring(nS) + "."
+    string aTipBase = "Confidence A = strength x exp(-lambda x distance in ATR) x regime factor (" + str.tostring(regF, "#.##") + "). A relative score, NOT a probability. "
+    string tp1 = "Target source: ATR x " + str.tostring(t1R, "#.##") + " (the engine builds targets from ATR only). " + f_swTip(pT1) + " " + aTipBase + "No-edge baseline for this target (driftless random walk, 1R stop): " + str.tostring(100.0 / (1.0 + t1R), "#") + "%."
+    string tp2 = "Target source: ATR x " + str.tostring(t2R, "#.##") + " (the engine builds targets from ATR only). " + f_swTip(pT2) + " " + aTipBase + "No-edge baseline for this target (driftless random walk, 1R stop): " + str.tostring(100.0 / (1.0 + t2R), "#") + "%."
+    string tp3 = "Target source: ATR x " + str.tostring(t3R, "#.##") + " (the engine builds targets from ATR only). " + f_swTip(pT3) + " " + aTipBase + "No-edge baseline for this target (driftless random walk, 1R stop): " + str.tostring(100.0 / (1.0 + t3R), "#") + "%."
+    string lowTxt = ". Below the minimum sample (" + str.tostring(minSample) + "), no percentage is shown."
+    string bp1 = bTipBase + " Hits for T1: " + str.tostring(h1) + " of " + str.tostring(nS) + (bOk ? ". 95% Wilson interval: " + f_wilson(h1, nS) : lowTxt)
+    string bp2 = bTipBase + " Hits for T2: " + str.tostring(h2) + " of " + str.tostring(nS) + (bOk ? ". 95% Wilson interval: " + f_wilson(h2, nS) : lowTxt)
+    string bp3 = bTipBase + " Hits for T3: " + str.tostring(h3) + " of " + str.tostring(nS) + (bOk ? ". 95% Wilson interval: " + f_wilson(h3, nS) : lowTxt)
+    color bgT1 = rT1 % 2 == 0 ? tBg : tZebra
+    color bgT2 = rT2 % 2 == 0 ? tBg : tZebra
+    color bgT3 = rT3 % 2 == 0 ? tBg : tZebra
+    dcell(tDash, 0, rT1, pad("T1"), cBull, bgT1, dbBase, text.align_left, false, true, tp1)
+    dcell(tDash, 1, rT1, pad(rm1), tFg, bgT1, dbBase, text.align_left, true, true, tp1)
+    dcell(tDash, 2, rT1, pad(bt1), bOk ? tFg : tMuted, bgT1, dbBase, text.align_left, false, bOk, bp1)
+    dcell(tDash, 0, rT2, pad("T2"), cBull, bgT2, dbBase, text.align_left, false, true, tp2)
+    dcell(tDash, 1, rT2, pad(rm2), tFg, bgT2, dbBase, text.align_left, true, true, tp2)
+    dcell(tDash, 2, rT2, pad(bt2), bOk ? tFg : tMuted, bgT2, dbBase, text.align_left, false, bOk, bp2)
+    dcell(tDash, 0, rT3, pad("T3"), cBull, bgT3, dbBase, text.align_left, false, true, tp3)
+    dcell(tDash, 1, rT3, pad(rm3), tFg, bgT3, dbBase, text.align_left, true, true, tp3)
+    dcell(tDash, 2, rT3, pad(bt3), bOk ? tFg : tMuted, bgT3, dbBase, text.align_left, false, bOk, bp3)
+
+drawT1Extra() =>
+    float oneR = (not na(pEntry) and not na(pSL)) ? math.abs(pEntry - pSL) : na
+    float costR = (oneR > 0) ? (costPct / 100.0 * pEntry) / oneR : na
+    kvDb(rRR, "R:R", "best " + str.tostring(t3R, "#.##") + " : 1   net of cost " + (na(costR) ? "n/a" : str.tostring(t3R - costR, "#.##")) + " : 1", tFg, false, true, "Reward to risk of T3, and the same after the estimated round-trip cost.")
+    float pv = (na(syminfo.pointvalue) or syminfo.pointvalue <= 0) ? 1.0 : syminfo.pointvalue
+    float units = (oneR > 0) ? math.floor((accountSize * acctRiskPct / 100.0) / (oneR * pv)) : na
+    kvDb(rSize, "Size", na(units) ? "n/a (no valid stop distance)" : str.tostring(units, "#") + " units at " + str.tostring(acctRiskPct, "#.#") + "% risk of " + str.tostring(accountSize, "#") + "   (illustration, not advice)", tFg, false, true, "units = floor(account x risk% / (1R x point value)). An illustration from your inputs.")
+    [c1, c2, c3] = f_ctx()
+    kvDb(rCtx, "Context", c1, tFg, false, false, "Change is measured against the day's first bar open inside the processed window.")
+    kvDb(dbD ? rCtx + 1 : -1, "", c2, tFg, false, false, "Nearest confirmed swing pivots (they confirm several bars late).")
+    kvDb(dbD ? rCtx + 2 : -1, "", c3, tFg, false, false, "Session high and low are tracked from the first bar of the day inside the processed window.")
+    dcell(tDash, 0, rFoot, pad("Model output from historical rules. Not a forecast or advice.   " + VERSION_TXT + " · updated " + str.format_time(time_close, "HH:mm", syminfo.timezone)), tMuted, tBg, dbSmall, text.align_left, false, false, "Scenario and projection wording only. Confidence A is a relative score; Confidence B is a historical count on this chart's loaded bars.")
+
+// ============================================================ TABLE 2: EVIDENCE LEDGER
+drawLedger() =>
+    [live, pend, biasLong, sc, ly] = f_core()
+    int biasDir = biasLong ? 1 : -1
+    color sideCol = biasLong ? cBull : cBear
+    string candle = pV > 0 ? patNameBull() : pV < 0 ? patNameBear() : "Candle pattern"
+    string[] eName = array.from("Trend: EMA stack", "Momentum: RSI + MACD", "Rate of change", "Volume spike", "Structure: BOS / FVG", "Squeeze release", "VWAP deviation", candle, "ORB breakout", "Z-score fade", "RSI(2) extremes", "Bollinger reversion", "VWAP reversion", "Dip in trend", "Fibonacci pullback", "S/R flip retest", "Gap go / fade", "VWAP trend", "Liquidity sweep", "CHoCH", "HTF EMA filter")
+    string[] eType = array.from("Indicator", "Indicator", "Indicator", "Volume", "Structure", "Indicator", "Indicator", "Pattern", "Strategy", "Statistical", "Indicator", "Indicator", "Indicator", "Strategy", "Structure", "Structure", "Strategy", "Indicator", "Structure", "Structure", "Higher TF")
+    string[] eRule = f_rules()
+    float mrW = float(array.get(layerWts, 8))
+    float pbW = float(array.get(layerWts, 10))
+    float idW = float(array.get(layerWts, 11))
+    float paW = float(array.get(layerWts, 12))
+    float mrEach = (modsOn and mrCnt > 0) ? mrW / mrCnt : 0.0
+    float pbEach = pbCnt > 0 ? pbW / pbCnt : 0.0
+    float idEach = idCnt > 0 ? idW / idCnt : 0.0
+    float paEach = paCnt > 0 ? paW / paCnt : 0.0
+    float[] eW = array.from(float(array.get(layerWts, 0)), float(array.get(layerWts, 1)), float(array.get(layerWts, 2)), float(array.get(layerWts, 3)), float(array.get(layerWts, 4)), float(array.get(layerWts, 5)), float(array.get(layerWts, 6)), float(array.get(layerWts, 7)), float(array.get(layerWts, 9)), modsOn ? mrEach : mrW, mrEach, mrEach, mrEach, pbEach, pbEach, pbEach, idEach, idEach, paEach, paEach, 0.0)
+    float[] ePts = array.new_float(21, -1.0)
+    float[] eAg = array.new_float(21, -1.0)
+    for i = 0 to 20
+        int v = array.get(evPrev, i)
+        float w = array.get(eW, i)
+        int fv = (i >= 9 and i <= 12) ? array.get(layerVotes, 8) : (i >= 13 and i <= 15) ? array.get(layerVotes, 10) : (i >= 16 and i <= 17) ? array.get(layerVotes, 11) : (i >= 18 and i <= 19) ? array.get(layerVotes, 12) : v
+        if v == biasDir
+            array.set(ePts, i, (fv == v and maxEff > 0) ? w / maxEff * 100.0 : 0.0)
+        else if v == -biasDir
+            array.set(eAg, i, w)
+    int[] ordP = array.sort_indices(ePts, order.descending)
+    int[] ordA = array.sort_indices(eAg, order.descending)
+    int nAl = 0
+    for i = 0 to 20
+        if array.get(ePts, i) >= 0
+            nAl += 1
+    dcell(tLed, 0, 0, pad("EVIDENCE for the " + (biasLong ? "bullish" : "bearish") + " bias · " + str.tostring(math.min(ledgerN, nAl)) + " of " + str.tostring(nAl) + " aligned (21 tracked)"), tFg, tHead, dbBase, text.align_left, false, true, "Ranked by points = vote x weight / total active weight x 100. Neutral signals are not listed; they are what could still add points.")
+    dcell(tLed, 0, 1, pad("#  Signal"), tMuted, tHead, dbBase, text.align_left, false, false, "")
+    dcell(tLed, 1, 1, pad(padR("Type", 12) + padR("Vote", 9) + padL("W", 5) + padL("Pts", 8) + padL("Fired", 12)), tMuted, tHead, dbBase, text.align_left, true, false, "W = weight of this signal (a module counts its family weight divided by the enabled modules). Fired = bars since its vote last changed.")
+    int shown = 0
+    string moreTip = ""
+    for k = 0 to 20
+        int ix = array.get(ordP, k)
+        float pp = array.get(ePts, ix)
+        if pp >= 0
+            if shown < ledgerN
+                int r = 2 + shown
+                int ago = bar_index - array.get(evOnset, ix)
+                string fired = ago <= 0 ? "now" : str.tostring(ago) + " bars ago"
+                float wI = array.get(eW, ix)
+                color bg = r % 2 == 0 ? tBg : tZebra
+                string tip = array.get(eRule, ix) + ". Weight " + str.tostring(wI, "#.##") + ", points " + str.tostring(pp, "#.#") + (pp == 0.0 ? " (its family is not voting, so it adds nothing yet)" : "") + ". Vote last changed " + fired + "."
+                dcell(tLed, 0, r, pad(str.tostring(shown + 1) + "  " + array.get(eName, ix)), sideCol, bg, dbBase, text.align_left, false, true, tip)
+                dcell(tLed, 1, r, pad(padR(array.get(eType, ix), 12) + padR(f_vword(biasDir), 9) + padL(str.tostring(wI, "#.##"), 5) + padL("+" + str.tostring(pp, "#.#"), 8) + padL(fired, 12)), tFg, bg, dbBase, text.align_left, true, false, tip)
+                shown += 1
+            else
+                moreTip := moreTip + array.get(eName, ix) + " (" + str.tostring(pp, "#.#") + " pts)  "
+    if shown < ledgerN
+        for r = 2 + shown to ledgerN + 1
+            dcell(tLed, 0, r, "", tFg, tBg, dbBase, text.align_left, false, false, "")
+            dcell(tLed, 1, r, "", tFg, tBg, dbBase, text.align_left, true, false, "")
+    int kMore = nAl - shown
+    dcell(tLed, 0, ledgerN + 2, pad(kMore > 0 ? "+" + str.tostring(kMore) + " more (hover)" : "all aligned signals shown"), tMuted, tBg, dbSmall, text.align_left, false, false, kMore > 0 ? moreTip : "")
+    dcell(tLed, 0, ledgerN + 3, pad("AGAINST THE BIAS (top 3)"), tFg, tHead, dbBase, text.align_left, false, true, "The counter-case: signals currently voting the other way, by weight.")
+    int agShown = 0
+    for k = 0 to 20
+        int ix = array.get(ordA, k)
+        float aw = array.get(eAg, ix)
+        if aw >= 0 and agShown < 3
+            int r = ledgerN + 4 + agShown
+            int ago = bar_index - array.get(evOnset, ix)
+            string fired = ago <= 0 ? "now" : str.tostring(ago) + " bars ago"
+            color bg = r % 2 == 0 ? tBg : tZebra
+            float apts = maxEff > 0 ? aw / maxEff * 100.0 : 0.0
+            string tip = array.get(eRule, ix) + ". Weight " + str.tostring(aw, "#.##") + ". Votes against the bias; its family may or may not be voting. Vote last changed " + fired + "."
+            dcell(tLed, 0, r, pad("A" + str.tostring(agShown + 1) + " " + array.get(eName, ix)), -biasDir > 0 ? cBull : cBear, bg, dbBase, text.align_left, false, true, tip)
+            dcell(tLed, 1, r, pad(padR(array.get(eType, ix), 12) + padR(f_vword(-biasDir), 9) + padL(str.tostring(aw, "#.##"), 5) + padL("-" + str.tostring(apts, "#.#"), 8) + padL(fired, 12)), tFg, bg, dbBase, text.align_left, true, false, tip)
+            agShown += 1
+    if agShown < 3
+        for r = ledgerN + 4 + agShown to ledgerN + 6
+            dcell(tLed, 0, r, "", tFg, tBg, dbBase, text.align_left, false, false, "")
+            dcell(tLed, 1, r, "", tFg, tBg, dbBase, text.align_left, true, false, "")
+
+// ============================================================ TABLE 3: SCOREBOARD
+drawScore() =>
+    [live, pend, biasLong, sc, ly] = f_core()
+    // Category votes come from the tracked evidence votes (evPrev) so this function captures very little.
+    int vTr = array.get(evPrev, 0)
+    int vMo = array.get(evPrev, 1) + array.get(evPrev, 2)
+    int vVo = array.get(evPrev, 3)
+    int vSt = array.get(evPrev, 4) + array.get(evPrev, 14) + array.get(evPrev, 15) + array.get(evPrev, 18) + array.get(evPrev, 19)
+    int vPa = array.get(evPrev, 7)
+    int vSg = array.get(evPrev, 8) + array.get(evPrev, 13) + array.get(evPrev, 16) + array.get(evPrev, 17) + array.get(layerVotes, 8)
+    int vHt = array.get(evPrev, 20)
+    int[] chips = array.from(vTr, vMo > 0 ? 1 : vMo < 0 ? -1 : 0, vVo, vSt > 0 ? 1 : vSt < 0 ? -1 : 0, vPa, vSg > 0 ? 1 : vSg < 0 ? -1 : 0, vHt)
+    string[] chipN = array.from("Trend", "Momentum", "Volume", "Structure", "Patterns", "Strategy", "Higher TF")
+    int nBull = 0
+    int nBear = 0
+    int nNeu = 0
+    for i = 0 to 6
+        int cv = array.get(chips, i)
+        if cv > 0
+            nBull += 1
+        else if cv < 0
+            nBear += 1
+        else
+            nNeu += 1
+    // Row 0: category chips, each with an arrow AND a word, so color is never the only cue.
+    for i = 0 to 6
+        int cv = array.get(chips, i)
+        dcell(tScr, i, 0, pad(array.get(chipN, i) + " " + (cv > 0 ? "▲" : cv < 0 ? "▼" : "●")), f_vcolSc(cv), tZebra, dbBase, text.align_center, false, true, array.get(chipN, i) + ": " + (cv > 0 ? "bullish" : cv < 0 ? "bearish" : "neutral"))
+    dcell(tScr, 7, 0, pad("Volatility ● " + f_volTxt()), tFg, tZebra, dbBase, text.align_center, false, true, "Volatility is a state, not a direction: ATR% percentile over 100 bars.")
+    dcell(tScr, 0, 1, pad(str.tostring(nBull) + " bull · " + str.tostring(nBear) + " bear · " + str.tostring(nNeu) + " neutral (of 7 directional categories)"), tFg, tBg, dbBase, text.align_left, false, false, "")
+    string mtfTxt = showMTF ? "MTF  " + timeframe.period + " " + f_arrow(emaF - emaS, true) + "  ·  5m " + f_arrow(mtf5, tf5Valid) + "  ·  15m " + f_arrow(mtf15, tf15Valid) + "  ·  1D " + f_arrow(mtfD, tfDValid) : "MTF strip is off (enable it in the Dashboard inputs; it adds 3 data requests)"
+    dcell(tScr, 0, 2, pad(mtfTxt), tFg, tZebra, dbBase, text.align_left, true, false, "EMA fast minus slow of the previous COMPLETED bar of each timeframe, frozen at each higher-timeframe open (lookahead off). n/a = that timeframe is below the chart's.")
+    // Flip level: nearest of {last swing, EMA slow, VWAP} on the other side of price.
+    float[] cand = biasLong ? array.from(lastPL, emaS, vwap) : array.from(lastPH, emaS, vwap)
+    string[] candN = biasLong ? array.from("last swing low", "EMA slow", "VWAP") : array.from("last swing high", "EMA slow", "VWAP")
+    float flipLvl = na
+    string flipName = ""
+    for i = 0 to 2
+        float cc = array.get(cand, i)
+        bool okSide = not na(cc) and (biasLong ? cc < close : cc > close)
+        if okSide and (na(flipLvl) or math.abs(close - cc) < math.abs(close - flipLvl))
+            flipLvl := cc
+            flipName := array.get(candN, i)
+    string flipTxt = na(flipLvl) ? "FLIP  n/a (no level on the other side of price)" : "FLIP  a close " + (biasLong ? "below " : "above ") + str.tostring(flipLvl, format.mintick) + " (" + flipName + ") would turn the bias " + (biasLong ? "bearish" : "bullish")
+    dcell(tScr, 0, 3, pad(flipTxt), tFg, tBg, dbBase, text.align_left, false, false, "Rule: the nearest of the last confirmed swing, EMA slow and VWAP that lies on the other side of price.")
+    // Trigger: what is missing, plus the two highest-weight layers that are currently neutral.
+    string[] layerN = array.from("Trend", "Momentum", "Rate of change", "Volume spike", "Structure", "Squeeze", "VWAP deviation", "Candle pattern", "Mean reversion", "ORB", "Pullback family", "Intraday family", "Price-action family")
+    string n1 = ""
+    string n2 = ""
+    int w1 = 0
+    int w2 = 0
+    for i = 0 to array.size(layerVotes) - 1
+        int lw = array.get(layerWts, i)
+        if lw > 0 and array.get(layerVotes, i) == 0
+            if lw > w1
+                w2 := w1
+                n2 := n1
+                w1 := lw
+                n1 := array.get(layerN, i)
+            else if lw > w2
+                w2 := lw
+                n2 := array.get(layerN, i)
+    string addTxt = n1 == "" ? "" : "  ·  neutral layers that could add points: " + n1 + (n2 == "" ? "" : ", " + n2)
+    dcell(tScr, 0, 4, pad("TRIGGER  " + f_blocker(live, pend, ly, sc) + addTxt), tFg, tZebra, dbBase, text.align_left, false, false, "What must happen for WATCH to become SETUP: the missing strength or layers, plus the neutral layers with the most weight.")
+
+// ============================================================================
+// PRODUCT UI panel style: calm, neutral, status colors only where they mean something
+// ============================================================================
+// Row map for Product UI Table 1 (a row of -1 means "not shown in this mode").
+int qSp1  = dbC ? -1 : 4
+int qSecA = dbC ? -1 : 5
+int qReg  = dbC ? -1 : 6
+int qEnt  = dbC ? -1 : 7
+int qStop = dbC ? 4 : 8
+int qRisk = dbC ? -1 : 9
+int qSp2  = -1
+int qSecB = dbC ? -1 : 0
+int qTH   = dbC ? 0 : 1
+int qT1   = qTH + 1
+int qT2   = qTH + 2
+int qT3   = qTH + 3
+int qRR   = dbC ? -1 : qT3 + 1
+int qSize = dbD ? qRR + 1 : -1
+int qCtx  = dbD ? qSize + 1 : -1
+int nL    = dbC ? 5 : 10
+int nR    = dbC ? 4 : (dbD ? 10 : 6)
+int qFoot = math.max(nL, nR)
+int nQ    = qFoot + 1
+// Row spacing -> Pine row height (percent of chart height). Wanted px = text px x 1.2 + 2 x (2 + spacing); then auto-fit.
+float pxRowWanted = dbBase * 1.33 + 0.5 * rowSpace
+float rowPctWant  = pxRowWanted / chartPxRef * 100.0
+float rowPct1     = math.min(rowPctWant, maxDashPct / nQ)
+float rowPct2     = math.min(rowPctWant, maxDashPct / (ledRows + 1))
+
+var table tP1 = na
+var table tP2 = na
+if barstate.isfirst and proOn
+    tP1 := table.new(f_pos(pos1In), 13, nQ + (isB1 ? 1 : 0), bgcolor=color.new(color.white, 100), border_width=1, border_color=tLine, frame_width=1, frame_color=tFrame)
+    table.merge_cells(tP1, 1, 0, 2, 0)
+    table.merge_cells(tP1, 2, 3, 3, 3)
+    if qSp1 >= 0
+        table.merge_cells(tP1, 1, qSp1, 3, qSp1)
+    if qSecA >= 0
+        table.merge_cells(tP1, 1, qSecA, 3, qSecA)
+    if qReg >= 0
+        table.merge_cells(tP1, 2, qReg, 3, qReg)
+    if qEnt >= 0
+        table.merge_cells(tP1, 2, qEnt, 3, qEnt)
+    if qStop >= 0
+        table.merge_cells(tP1, 2, qStop, 3, qStop)
+    if qRisk >= 0
+        table.merge_cells(tP1, 2, qRisk, 3, qRisk)
+    if qSecB >= 0
+        table.merge_cells(tP1, 5, qSecB, 11, qSecB)
+    if qRR >= 0
+        table.merge_cells(tP1, 5, qRR, 6, qRR)
+        table.merge_cells(tP1, 7, qRR, 11, qRR)
+    if qSize >= 0
+        table.merge_cells(tP1, 5, qSize, 6, qSize)
+        table.merge_cells(tP1, 7, qSize, 11, qSize)
+    if qCtx >= 0
+        for r = qCtx to qCtx + 2
+            table.merge_cells(tP1, 5, r, 6, r)
+            table.merge_cells(tP1, 7, r, 11, r)
+    table.merge_cells(tP1, 1, qFoot, 11, qFoot)
+    if isB1
+        table.merge_cells(tP1, 0, nQ, 12, nQ)
+        table.cell(tP1, 0, nQ, "", bgcolor=color.new(color.white, 100), height=logoClear, text_size=size.tiny)
+if barstate.isfirst and proOn and showLedger and not dbC
+    tP2 := table.new(f_pos(pos2In), 8, ledRows + (isB2 ? 1 : 0), bgcolor=color.new(color.white, 100), border_width=1, border_color=tLine, frame_width=1, frame_color=tFrame)
+    table.merge_cells(tP2, 1, 0, 6, 0)
+    table.merge_cells(tP2, 1, ledgerN + 2, 6, ledgerN + 2)
+    table.merge_cells(tP2, 1, ledgerN + 3, 6, ledgerN + 3)
+    if isB2
+        table.merge_cells(tP2, 0, ledRows, 7, ledRows)
+        table.cell(tP2, 0, ledRows, "", bgcolor=color.new(color.white, 100), height=logoClear, text_size=size.tiny)
+
+// Status badge colors: a SUBTLE tinted fill with colored text (a solid block is too loud for a product UI).
+f_pillBg(color c) => color.from_gradient(0.32, 0.0, 1.0, tBg, c)
+f_pillTx(color c) => color.from_gradient(0.65, 0.0, 1.0, c, tFg)
+
+// Left and right gutters give every row horizontal breathing room.
+gutP(table t, int r, int lastC, color bg, float h) =>
+    dcell(t, 0, r, " ", tFg, bg, dbSmall, text.align_left, false, false, "")
+    dcell(t, lastC, r, " ", tFg, bg, dbSmall, text.align_left, false, false, "")
+    table.cell_set_height(t, 0, r, h)
+
+// Market state for the header badge: [short text, long text, kind 0 grey / 1 green / 2 amber]. Lag is an ESTIMATE.
+f_mkt() =>
+    float tfMin = timeframe.in_seconds() / 60.0
+    float ageMin = (timenow - time_close) / 60000.0
+    string lastTxt = str.format_time(time_close, "dd MMM HH:mm", syminfo.timezone)
+    string sh = not session.ismarket ? (session.ispremarket ? "PRE-MARKET" : session.ispostmarket ? "POST-MARKET" : "MARKET CLOSED") : ageMin > 60.0 ? "NO RECENT BARS" : ageMin > 2.0 * tfMin ? "OPEN · FEED LAG" : "MARKET OPEN"
+    string lg = not session.ismarket ? "The symbol's session is closed. Last bar " + lastTxt + "." : ageMin > 60.0 ? "The session is open but the last bar is from " + lastTxt + " (no recent bars: closed market or a stopped feed)." : ageMin > 2.0 * tfMin ? "Last bar closed about " + str.tostring(math.round(ageMin)) + " min ago. An ESTIMATE of feed delay: Pine cannot read the exchange delay flag." : "Bars are arriving on time."
+    int kind = not session.ismarket ? 0 : ageMin > 60.0 ? 0 : ageMin > 2.0 * tfMin ? 2 : 1
+    [sh, lg, kind]
+
+// Row helpers (Table 1): label on the left (muted), value on the right; Entry and Stop labels carry the only color.
+pRow(int r, string k, string v, color vc, bool bold, bool mono, string tip) =>
+    if r >= 0
+        bool isWarn = vc == cWarn
+        color kc = k == "Entry" ? cAccent : k == "Stop" ? cBear : tMuted
+        gutP(tP1, r, 12, tBg, rowPct1)
+        dcell(tP1, 1, r, pad(k), kc, tBg, dbBase, text.align_left, false, k == "Entry" or k == "Stop", tip)
+        dcell(tP1, 2, r, pad(v), isWarn ? f_pillTx(cWarn) : vc, isWarn ? f_pillBg(cWarn) : tBg, dbBase, text.align_left, mono, bold or isWarn, tip)
+
+// Right-block twins of pRow / pSec (same cells, shifted four columns to the right).
+pRowR(int r, string k, string v, color vc, bool bold, bool mono, string tip) =>
+    if r >= 0
+        bool isWarn = vc == cWarn
+        color kc = k == "Entry" ? cAccent : k == "Stop" ? cBear : tMuted
+        gutP(tP1, r, 12, tBg, rowPct1)
+        dcell(tP1, 5, r, pad(k), kc, tBg, dbBase, text.align_left, false, k == "Entry" or k == "Stop", tip)
+        dcell(tP1, 7, r, pad(v), isWarn ? f_pillTx(cWarn) : vc, isWarn ? f_pillBg(cWarn) : tBg, dbBase, text.align_left, mono, bold or isWarn, tip)
+
+pSecR(int r, string txt, string tip) =>
+    if r >= 0
+        gutP(tP1, r, 12, tZebra, rowPct1)
+        dcell(tP1, 5, r, pad(txt), tMuted, tZebra, dbBase, text.align_left, false, true, tip)
+
+pSec(int r, string txt, string tip) =>
+    if r >= 0
+        gutP(tP1, r, 12, tZebra, rowPct1)
+        dcell(tP1, 1, r, pad(txt), tMuted, tZebra, dbBase, text.align_left, false, true, tip)
+
+pSpace(int r) =>
+    if r >= 0
+        gutP(tP1, r, 12, tBg, 0.0)
+        dcell(tP1, 1, r, " ", tFg, tBg, 8, text.align_left, false, false, "")
+
+// ------------------------------------------------------------ Product UI Table 1
+drawP1Head() =>
+    [live, pend, biasLong, sc, ly] = f_core()
+    [stt, stCol, stName, sideCol] = f_state(pend, biasLong)
+    [mk, mkLong, mkKind] = f_mkt()
+    bool noBias = bullScore == 0 and bearScore == 0
+    string sideTxt = biasLong ? "LONG" : "SHORT"
+    string stShort = stt == 3 ? "ACTIVE · " + sideTxt : stt == 2 ? "SETUP · " + sideTxt : stt == 1 ? "WATCH · " + sideTxt : "NO TRADE"
+    int net = biasLong ? layersBull - layersBear : layersBear - layersBull
+    color mkCol = mkKind == 1 ? cBull : mkKind == 2 ? cWarn : cGray
+    color biasCol = noBias ? cGray : sideCol
+    string biasTxt = (noBias ? "● NEUTRAL" : biasLong ? "▲ BULLISH" : "▼ BEARISH") + "  " + (net >= 0 ? "+" : "") + str.tostring(net) + "/" + str.tostring(layersMax)
+    gutP(tP1, 0, 12, tBg, rowPct1)
+    for r = 1 to 3
+        gutP(tP1, r, 12, tZebra, rowPct1)
+    table.cell_set_width(tP1, 0, 0, 0.4)
+    table.cell_set_width(tP1, 12, 0, 0.4)
+    dcell(tP1, 1, 0, pad(syminfo.ticker + " · " + syminfo.prefix + " · " + timeframe.period), tFg, tBg, dbHead, text.align_left, false, true, "Symbol · exchange · timeframe")
+    dcell(tP1, 3, 0, pad(mk), f_pillTx(mkCol), f_pillBg(mkCol), dbBase, text.align_center, false, true, mkLong)
+    dcell(tP1, 1, 1, pad("State"), tMuted, tZebra, dbSmall, text.align_left, false, false, "NO TRADE > WATCH > SETUP > ACTIVE. The chart's zone and projection fade until SETUP or ACTIVE.")
+    dcell(tP1, 2, 1, pad("Bias"), tMuted, tZebra, dbSmall, text.align_left, false, false, "Net = layers voting with the bias minus layers voting against it, of the active layers.")
+    dcell(tP1, 3, 1, pad("Strength"), tMuted, tZebra, dbSmall, text.align_left, false, false, "Weighted agreement score vs the threshold needed. Not a probability of winning.")
+    dcell(tP1, 1, 2, pad(stShort), f_pillTx(stCol), f_pillBg(stCol), dbHead, text.align_center, false, true, stName)
+    dcell(tP1, 2, 2, pad(biasTxt), f_pillTx(biasCol), f_pillBg(biasCol), dbHead, text.align_center, false, true, "Bias from the layer votes. Arrow and word, so color is never the only cue.")
+    dcell(tP1, 3, 2, pad(str.tostring(sc) + "% / " + str.tostring(minScore) + "%"), tFg, tZebra, dbHead, text.align_left, true, true, "Strength now / strength needed for a setup.")
+    dcell(tP1, 1, 3, pad(f_bar(sc)), noBias ? tMuted : sideCol, tZebra, dbBase, text.align_left, true, false, "Strength bar.")
+    dcell(tP1, 2, 3, pad(f_blocker(live, pend, ly, sc)), tMuted, tZebra, dbBase, text.align_left, false, false, "What is missing before a setup qualifies.")
+
+drawP1Plan() =>
+    [live, pend, biasLong, sc, ly] = f_core()
+    float zLo = pEntry - zoneHalf * atr
+    float zHi = pEntry + zoneHalf * atr
+    float oneR = (not na(pEntry) and not na(pSL)) ? math.abs(pEntry - pSL) : na
+    float oneRpct = (oneR > 0 and pEntry > 0) ? oneR / pEntry * 100.0 : na
+    float ticks = (oneR > 0 and syminfo.mintick > 0) ? oneR / syminfo.mintick : na
+    float costR = (oneR > 0) ? (costPct / 100.0 * pEntry) / oneR : na
+    bool costHigh = costR > maxCostR
+    bool tickWarn = ticks < minTicks
+    float inval = biasLong ? ((not na(lastPL) and lastPL < close) ? lastPL : na) : ((not na(lastPH) and lastPH > close) ? lastPH : na)
+    string regTxt = squeeze ? "Squeeze" : isTrending ? (emaF > emaS ? "Trend up" : "Trend down") : "Range"
+    float atrPct = close > 0 ? atr / close * 100.0 : na
+    pSpace(qSp1)
+    pSec(qSecA, vsc ? "PLAN" : "Plan", "Entry, stop and risk for the scenario shown on the chart.")
+    pRow(qReg, "Regime", regTxt + " · volatility " + f_volTxt() + " · ATR " + str.tostring(atr, format.mintick) + " (" + str.tostring(atrPct, "#.##") + "%)", tFg, false, false, "Regime from ADX and EMA order; squeeze = Bollinger inside Keltner. Volatility = ATR% percentile over 100 bars.")
+    pRow(qEnt, "Entry", "zone " + str.tostring(zLo, format.mintick) + " - " + str.tostring(zHi, format.mintick) + (live ? " · fill " + str.tostring(pEntry, format.mintick) : " · hypothetical"), tFg, true, true, "Entry zone = reference price +/- " + str.tostring(zoneHalf, "#.##") + " ATR. The virtual trade enters at the next bar's open. Shown as hypothetical when no trade is active, using the current close.")
+    pRow(qStop, "Stop", fmtLvl(pSL, live) + "   " + f_pctDist(pSL) + "   invalidation " + (na(inval) ? "n/a" : str.tostring(inval, format.mintick)), tFg, true, true, "Stop = ATR-based. Invalidation = the last confirmed swing on the other side of price, if one exists.")
+    pRow(qRisk, "Risk", "1R " + str.tostring(oneR, format.mintick) + " (" + str.tostring(oneRpct, "#.##") + "%) · " + str.tostring(ticks, "#") + " ticks" + (tickWarn ? " (below " + str.tostring(minTicks) + ")" : "") + " · cost ~" + str.tostring(costR, "#.##") + "R" + (costHigh ? " HIGH" : ""), (costHigh or tickWarn) ? cWarn : tFg, costHigh or tickWarn, true, "Cost is your ESTIMATE (" + str.tostring(costPct, "#.##") + "% round trip) divided by 1R. Warning when 1R is under " + str.tostring(minTicks) + " ticks.")
+    pSpace(qSp2)
+    pSecR(qSecB, vsc ? "TARGETS" : "Targets", "T1, T2 and T3 are ATR multiples (the engine builds targets from ATR only). Confidence A is a relative score; Confidence B is a historical hit-rate.")
+
+drawP1Targets() =>
+    [live, pend, biasLong, sc, ly] = f_core()
+    int biasDir = biasLong ? 1 : -1
+    float regF = f_regF(biasLong)
+    [nS, h1, h2, h3] = f_stats(biasDir, isTrending ? 1 : 0, sc)
+    [d1, b1, a1, bt1, da1] = f_tgt(pT1, h1, nS, sc, regF)
+    [d2, b2, a2, bt2, da2] = f_tgt(pT2, h2, nS, sc, regF)
+    [d3, b3, a3, bt3, da3] = f_tgt(pT3, h3, nS, sc, regF)
+    bool bOk = nS >= minSample
+    string bTipBase = "Confidence B = how often SIMILAR past virtual trades on this chart (same direction and regime, entry strength within +/-" + str.tostring(simBand) + " points) reached the target before the stop. In-sample, entry at next open, stop counted first, no costs. Similar trades found: " + str.tostring(nS) + "."
+    string aTipBase = "Confidence A = strength x exp(-lambda x distance in ATR) x regime factor (" + str.tostring(regF, "#.##") + "). A relative score, NOT a probability. "
+    string lowTxt = ". Below the minimum sample (" + str.tostring(minSample) + "), no percentage is shown (too few samples)."
+    string[] tp = array.from("Target source: ATR x " + str.tostring(t1R, "#.##") + ". " + f_swTip(pT1) + " " + aTipBase + "No-edge baseline (driftless random walk, 1R stop): " + str.tostring(100.0 / (1.0 + t1R), "#") + "%.", "Target source: ATR x " + str.tostring(t2R, "#.##") + ". " + f_swTip(pT2) + " " + aTipBase + "No-edge baseline (driftless random walk, 1R stop): " + str.tostring(100.0 / (1.0 + t2R), "#") + "%.", "Target source: ATR x " + str.tostring(t3R, "#.##") + ". " + f_swTip(pT3) + " " + aTipBase + "No-edge baseline (driftless random walk, 1R stop): " + str.tostring(100.0 / (1.0 + t3R), "#") + "%.")
+    string[] bp = array.from(bTipBase + " Hits for T1: " + str.tostring(h1) + " of " + str.tostring(nS) + (bOk ? ". 95% Wilson interval: " + f_wilson(h1, nS) : lowTxt), bTipBase + " Hits for T2: " + str.tostring(h2) + " of " + str.tostring(nS) + (bOk ? ". 95% Wilson interval: " + f_wilson(h2, nS) : lowTxt), bTipBase + " Hits for T3: " + str.tostring(h3) + " of " + str.tostring(nS) + (bOk ? ". 95% Wilson interval: " + f_wilson(h3, nS) : lowTxt))
+    string[] px = array.from(fmtLvl(pT1, live), fmtLvl(pT2, live), fmtLvl(pT3, live))
+    string[] dist = array.from(d1, d2, d3)
+    string[] rr = array.from(str.tostring(t1R, "#.##") + "R", str.tostring(t2R, "#.##") + "R", str.tostring(t3R, "#.##") + "R")
+    string[] bars = array.from(b1, b2, b3)
+    string[] aT = array.from(a1, a2, a3)
+    int[] hits = array.from(h1, h2, h3)
+    // Heading row
+    gutP(tP1, qTH, 12, tZebra, rowPct1)
+    dcell(tP1, 5, qTH, pad("Target"), tMuted, tZebra, dbSmall, text.align_left, false, true, "")
+    dcell(tP1, 6, qTH, pad("Price"), tMuted, tZebra, dbSmall, text.align_right, false, true, "")
+    dcell(tP1, 7, qTH, pad("Dist"), tMuted, tZebra, dbSmall, text.align_right, false, true, "Distance from entry in points and percent")
+    dcell(tP1, 8, qTH, pad("R"), tMuted, tZebra, dbSmall, text.align_right, false, true, "Reward in multiples of the stop distance")
+    dcell(tP1, 9, qTH, pad("Bars"), tMuted, tZebra, dbSmall, text.align_right, false, true, "Random-walk ESTIMATE: distance in ATR squared")
+    dcell(tP1, 10, qTH, pad("Conf A"), tMuted, tZebra, dbSmall, text.align_right, false, true, "Relative score, not a probability")
+    dcell(tP1, 11, qTH, pad("Conf B"), tMuted, tZebra, dbSmall, text.align_right, false, true, "Historical hit-rate of similar past virtual trades. Raw counts below the minimum sample.")
+    for k = 0 to 2
+        int r = qTH + 1 + k
+        int h = array.get(hits, k)
+        string bShort = nS == 0 ? "n/a" : nS < minSample ? str.tostring(h) + "/" + str.tostring(nS) + " few" : str.tostring(100.0 * h / nS, "#") + "% n" + str.tostring(nS)
+        string tip = array.get(tp, k)
+        gutP(tP1, r, 12, tBg, rowPct1)
+        dcell(tP1, 5, r, pad("T" + str.tostring(k + 1)), tMuted, tBg, dbBase, text.align_left, false, true, tip)
+        dcell(tP1, 6, r, pad(array.get(px, k)), tFg, tBg, dbBase, text.align_right, true, true, tip)
+        dcell(tP1, 7, r, pad(array.get(dist, k)), tFg, tBg, dbBase, text.align_right, true, false, tip)
+        dcell(tP1, 8, r, pad(array.get(rr, k)), tMuted, tBg, dbBase, text.align_right, true, false, tip)
+        dcell(tP1, 9, r, pad(array.get(bars, k)), tMuted, tBg, dbBase, text.align_right, true, false, tip)
+        dcell(tP1, 10, r, pad(array.get(aT, k)), tFg, tBg, dbBase, text.align_right, true, true, tip)
+        dcell(tP1, 11, r, pad(bShort), bOk ? tFg : tMuted, tBg, dbBase, text.align_right, true, bOk, array.get(bp, k))
+
+drawP1Extra() =>
+    float oneR = (not na(pEntry) and not na(pSL)) ? math.abs(pEntry - pSL) : na
+    float costR = (oneR > 0) ? (costPct / 100.0 * pEntry) / oneR : na
+    pRowR(qRR, "R:R", "best " + str.tostring(t3R, "#.##") + " : 1   net of cost " + (na(costR) ? "n/a" : str.tostring(t3R - costR, "#.##")) + " : 1", tFg, false, true, "Reward to risk of T3, and the same after the estimated round-trip cost.")
+    float pv = (na(syminfo.pointvalue) or syminfo.pointvalue <= 0) ? 1.0 : syminfo.pointvalue
+    float units = (oneR > 0) ? math.floor((accountSize * acctRiskPct / 100.0) / (oneR * pv)) : na
+    pRowR(qSize, "Size", na(units) ? "n/a (no valid stop)" : str.tostring(units, "#") + " units · " + str.tostring(acctRiskPct, "#.#") + "% of " + str.tostring(accountSize, "#") + " · illustration only", tFg, false, true, "units = floor(account x risk% / (1R x point value)). An illustration from your inputs, not advice.")
+    [c1, c2, c3] = f_ctx()
+    pRowR(qCtx, "Context", c1, tFg, false, false, "Change is measured against the day's first bar open inside the processed window.")
+    pRowR(dbD ? qCtx + 1 : -1, "", c2, tFg, false, false, "Nearest confirmed swing pivots (they confirm several bars late).")
+    pRowR(dbD ? qCtx + 2 : -1, "", c3, tFg, false, false, "Session high and low are tracked from the first bar of the day inside the processed window.")
+    gutP(tP1, qFoot, 12, tBar, rowPct1)
+    dcell(tP1, 1, qFoot, pad("Model output from historical rules. Not a forecast or advice.  " + VERSION_TXT + " · " + (barstate.isconfirmed ? "bar closed" : "bar forming") + " · " + str.format_time(time_close, "HH:mm", syminfo.timezone)), tBarFg, tBar, dbSmall, text.align_left, false, false, "Scenario and projection wording only. Confidence A is a relative score; Confidence B is a historical count on this chart's loaded bars.")
+
+// Blank solid cells for the parts of the grid that have no content (gap column, shorter block), so no chart shows through.
+drawP1Fill() =>
+    for r = 0 to qFoot - 1
+        if r >= nL
+            for c = 1 to 3
+                dcell(tP1, c, r, " ", tFg, tBg, dbSmall, text.align_left, false, false, "")
+        if r >= nR
+            for c = 5 to 11
+                dcell(tP1, c, r, " ", tFg, tBg, dbSmall, text.align_left, false, false, "")
+        dcell(tP1, 4, r, " ", tFg, tBg, dbSmall, text.align_left, false, false, "")
+    table.cell_set_width(tP1, 4, 0, 0.3)
+
+
+// ------------------------------------------------------------ Product UI Table 2: evidence ledger
+pLedRow(int r, string nm, string ty, string vt, color vc, string w, string pts, string fired, string tip) =>
+    gutP(tP2, r, 7, tBg, rowPct2)
+    dcell(tP2, 1, r, pad(nm), tFg, tBg, dbBase, text.align_left, false, true, tip)
+    dcell(tP2, 2, r, pad(ty), tMuted, tBg, dbBase, text.align_left, false, false, tip)
+    dcell(tP2, 3, r, pad(vt), f_pillTx(vc), f_pillBg(vc), dbBase, text.align_center, false, true, tip)
+    dcell(tP2, 4, r, pad(w), tMuted, tBg, dbBase, text.align_right, true, false, tip)
+    dcell(tP2, 5, r, pad(pts), tFg, tBg, dbBase, text.align_right, true, true, tip)
+    dcell(tP2, 6, r, pad(fired), tMuted, tBg, dbBase, text.align_right, true, false, tip)
+
+drawP2() =>
+    [live, pend, biasLong, sc, ly] = f_core()
+    int biasDir = biasLong ? 1 : -1
+    color sideCol = biasLong ? cBull : cBear
+    string candle = pV > 0 ? patNameBull() : pV < 0 ? patNameBear() : "Candle pattern"
+    string[] eName = array.from("Trend: EMA stack", "Momentum: RSI + MACD", "Rate of change", "Volume spike", "Structure: BOS / FVG", "Squeeze release", "VWAP deviation", candle, "ORB breakout", "Z-score fade", "RSI(2) extremes", "Bollinger reversion", "VWAP reversion", "Dip in trend", "Fibonacci pullback", "S/R flip retest", "Gap go / fade", "VWAP trend", "Liquidity sweep", "CHoCH", "HTF EMA filter")
+    string[] eType = array.from("Indicator", "Indicator", "Indicator", "Volume", "Structure", "Indicator", "Indicator", "Pattern", "Strategy", "Statistical", "Indicator", "Indicator", "Indicator", "Strategy", "Structure", "Structure", "Strategy", "Indicator", "Structure", "Structure", "Higher TF")
+    string[] eRule = f_rules()
+    float mrW = float(array.get(layerWts, 8))
+    float pbW = float(array.get(layerWts, 10))
+    float idW = float(array.get(layerWts, 11))
+    float paW = float(array.get(layerWts, 12))
+    float mrEach = (modsOn and mrCnt > 0) ? mrW / mrCnt : 0.0
+    float pbEach = pbCnt > 0 ? pbW / pbCnt : 0.0
+    float idEach = idCnt > 0 ? idW / idCnt : 0.0
+    float paEach = paCnt > 0 ? paW / paCnt : 0.0
+    float[] eW = array.from(float(array.get(layerWts, 0)), float(array.get(layerWts, 1)), float(array.get(layerWts, 2)), float(array.get(layerWts, 3)), float(array.get(layerWts, 4)), float(array.get(layerWts, 5)), float(array.get(layerWts, 6)), float(array.get(layerWts, 7)), float(array.get(layerWts, 9)), modsOn ? mrEach : mrW, mrEach, mrEach, mrEach, pbEach, pbEach, pbEach, idEach, idEach, paEach, paEach, 0.0)
+    float[] ePts = array.new_float(21, -1.0)
+    float[] eAg = array.new_float(21, -1.0)
+    for i = 0 to 20
+        int v = array.get(evPrev, i)
+        float w = array.get(eW, i)
+        int fv = (i >= 9 and i <= 12) ? array.get(layerVotes, 8) : (i >= 13 and i <= 15) ? array.get(layerVotes, 10) : (i >= 16 and i <= 17) ? array.get(layerVotes, 11) : (i >= 18 and i <= 19) ? array.get(layerVotes, 12) : v
+        if v == biasDir
+            array.set(ePts, i, (fv == v and maxEff > 0) ? w / maxEff * 100.0 : 0.0)
+        else if v == -biasDir
+            array.set(eAg, i, w)
+    int[] ordP = array.sort_indices(ePts, order.descending)
+    int[] ordA = array.sort_indices(eAg, order.descending)
+    int nAl = 0
+    for i = 0 to 20
+        if array.get(ePts, i) >= 0
+            nAl += 1
+    table.cell_set_width(tP2, 0, 0, 0.4)
+    table.cell_set_width(tP2, 7, 0, 0.4)
+    gutP(tP2, 0, 7, tZebra, rowPct2)
+    dcell(tP2, 1, 0, pad("Evidence · " + (biasLong ? "bullish" : "bearish") + " bias · " + str.tostring(math.min(ledgerN, nAl)) + " of " + str.tostring(nAl) + " aligned signals"), tFg, tZebra, dbBase, text.align_left, false, true, "Ranked by points = vote x weight / total active weight x 100. 21 signals are tracked; neutral ones are not listed (they are what could still add points).")
+    gutP(tP2, 1, 7, tBg, rowPct2)
+    dcell(tP2, 1, 1, pad("Signal"), tMuted, tBg, dbSmall, text.align_left, false, true, "")
+    dcell(tP2, 2, 1, pad("Type"), tMuted, tBg, dbSmall, text.align_left, false, true, "")
+    dcell(tP2, 3, 1, pad("Vote"), tMuted, tBg, dbSmall, text.align_center, false, true, "")
+    dcell(tP2, 4, 1, pad("W"), tMuted, tBg, dbSmall, text.align_right, false, true, "Weight (a module counts its family weight divided by the enabled modules)")
+    dcell(tP2, 5, 1, pad("Pts"), tMuted, tBg, dbSmall, text.align_right, false, true, "Contribution to the strength score")
+    dcell(tP2, 6, 1, pad("Fired"), tMuted, tBg, dbSmall, text.align_right, false, true, "Bars since this vote last changed")
+    int shown = 0
+    string moreTip = ""
+    for k = 0 to 20
+        int ix = array.get(ordP, k)
+        float pp = array.get(ePts, ix)
+        if pp >= 0
+            if shown < ledgerN
+                int r = 2 + shown
+                int ago = bar_index - array.get(evOnset, ix)
+                string fired = ago <= 0 ? "now" : str.tostring(ago) + " bars"
+                float wI = array.get(eW, ix)
+                string tip = array.get(eRule, ix) + ". Weight " + str.tostring(wI, "#.##") + ", points " + str.tostring(pp, "#.#") + (pp == 0.0 ? " (its family is not voting, so it adds nothing yet)" : "") + ". Vote last changed " + (ago <= 0 ? "now" : str.tostring(ago) + " bars ago") + "."
+                pLedRow(r, array.get(eName, ix), array.get(eType, ix), biasLong ? "▲ bull" : "▼ bear", sideCol, str.tostring(wI, "#.##"), "+" + str.tostring(pp, "#.#"), fired, tip)
+                shown += 1
+            else
+                moreTip := moreTip + array.get(eName, ix) + " (" + str.tostring(pp, "#.#") + " pts)  "
+    if shown < ledgerN
+        for r = 2 + shown to ledgerN + 1
+            gutP(tP2, r, 7, tBg, rowPct2)
+            for c = 1 to 6
+                dcell(tP2, c, r, "", tFg, tBg, dbBase, text.align_left, false, false, "")
+    int kMore = nAl - shown
+    gutP(tP2, ledgerN + 2, 7, tBg, rowPct2)
+    dcell(tP2, 1, ledgerN + 2, pad(kMore > 0 ? "+" + str.tostring(kMore) + " more (hover)" : "all aligned signals shown"), tMuted, tBg, dbSmall, text.align_left, false, false, kMore > 0 ? moreTip : "")
+    gutP(tP2, ledgerN + 3, 7, tZebra, rowPct2)
+    dcell(tP2, 1, ledgerN + 3, pad(vsc ? "AGAINST THE BIAS · TOP 3" : "Against the bias · top 3"), tFg, tZebra, dbBase, text.align_left, false, true, "The counter-case: signals currently voting the other way, by weight.")
+    int agShown = 0
+    for k = 0 to 20
+        int ix = array.get(ordA, k)
+        float aw = array.get(eAg, ix)
+        if aw >= 0 and agShown < 3
+            int r = ledgerN + 4 + agShown
+            int ago = bar_index - array.get(evOnset, ix)
+            float apts = maxEff > 0 ? aw / maxEff * 100.0 : 0.0
+            string tip = array.get(eRule, ix) + ". Weight " + str.tostring(aw, "#.##") + ". Votes against the bias; its family may or may not be voting. Vote last changed " + (ago <= 0 ? "now" : str.tostring(ago) + " bars ago") + "."
+            pLedRow(r, array.get(eName, ix), array.get(eType, ix), biasLong ? "▼ bear" : "▲ bull", biasLong ? cBear : cBull, str.tostring(aw, "#.##"), "-" + str.tostring(apts, "#.#"), ago <= 0 ? "now" : str.tostring(ago) + " bars", tip)
+            agShown += 1
+    if agShown < 3
+        for r = ledgerN + 4 + agShown to ledgerN + 6
+            gutP(tP2, r, 7, tBg, rowPct2)
+            for c = 1 to 6
+                dcell(tP2, c, r, "", tFg, tBg, dbBase, text.align_left, false, false, "")
+
+if barstate.islast
+    if showSignals and (not na(tSignals) or not na(tMini))
+        drawSignals()
+    if showSignals and not na(tDash)
+        drawT1Head()
+        drawT1Risk()
+        drawT1Targets()
+        drawT1Extra()
+    if showSignals and not na(tLed)
+        drawLedger()
+    if showSignals and not na(tScr)
+        drawScore()
+    if showSignals and not na(tP1)
+        drawP1Head()
+        drawP1Plan()
+        drawP1Targets()
+        drawP1Extra()
+        drawP1Fill()
+    if showSignals and not na(tP2)
+        drawP2()
