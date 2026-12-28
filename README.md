@@ -1,1 +1,1 @@
-[View the PDF document](Arbiters-Ledger-Confluence-Signals-Research-Article-Formal.pdf)
+![[Arbiters-Ledger-Confluence-Signals-Research-Article-Formal.pdf]]
