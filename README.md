@@ -2,7 +2,7 @@
 
 ### A Multi-Factor, Regime-Aware Framework for Trade Discovery and Risk Structuring
 
-![alt text](<Screenshot 2026-12-29 at 1.39.58 AM.png>)
+![alt text](Sample.png)
 
 _The market rarely announces its regime outright it leaves behind a residue of corroborating evidence for those patient enough to tally it.A methodology companion for the Arbiter's Ledger: Confluence Signals indicator — confluence design, risk architecture._
 
